@@ -1,0 +1,671 @@
+/* Neogram — Telegram 2025 + Neovim/Editor Classic Colorschemes */
+
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --msg-font-size: 15px;
+  --bubble-radius: 16px;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 9999px;
+
+  --rail-width: 72px;
+  --list-width: 344px;
+  --info-width: 344px;
+  --header-height: 56px;
+
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-fast: cubic-bezier(0.2, 0, 0, 1);
+
+  --danger: #e53935;
+  --success: #4dcd5e;
+  --online: #4dcd5e;
+  --draft: #df3f40;
+
+  /* Subtle Telegram-inspired doodle SVG tile (inline data URI, zero external requests) */
+  --wallpaper-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' stroke='%23000000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' opacity='0.09'%3E%3Cpath d='M28 34l18-7-5 19-6-6-7-6z'/%3E%3Ccircle cx='106' cy='38' r='11'/%3E%3Cpath d='M102 38h8M106 34v8'/%3E%3Crect x='164' y='24' width='26' height='20' rx='6'/%3E%3Cpath d='M170 44l-4 7 9-7'/%3E%3Cpath d='M42 104c0-8 12-8 12 0 0 7-12 13-12 13s-12-6-12-13c0-8 12-8 12 0z'/%3E%3Cpath d='M118 96l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z'/%3E%3Ccircle cx='186' cy='106' r='12'/%3E%3Cpath d='M181 104h.01M191 104h.01M181 110c2 3 8 3 10 0'/%3E%3Crect x='24' y='162' width='28' height='22' rx='5'/%3E%3Cpath d='M29 170h18M29 176h11'/%3E%3Cpath d='M100 176c4-12 18-12 22 0M105 162a6 6 0 1 1 12 0'/%3E%3Cpath d='M174 166l14 14M188 166l-14 14'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+:root[data-wallpaper='off'] {
+  --canvas-pattern-opacity: 0 !important;
+}
+
+/* ==================== 1. TELEGRAM DAY ==================== */
+:root[data-theme='day'] {
+  --bg-app: #ffffff;
+  --bg-rail: #f4f4f5;
+  --bg-panel: #ffffff;
+  --bg-panel-elevated: #f7f8fa;
+  --bg-hover: rgba(112, 117, 121, 0.08);
+  --bg-active-row: #3390ec;
+  --bg-input: #f4f4f5;
+  --bg-chip: rgba(112, 117, 121, 0.1);
+  --bg-chip-hover: rgba(112, 117, 121, 0.16);
+  --bg-scrim: rgba(15, 23, 42, 0.36);
+
+  --canvas-bg: linear-gradient(135deg, #d7e7c8 0%, #c4dfb8 45%, #d6e7c5 100%);
+  --canvas-pattern-opacity: 0.55;
+  --canvas-pattern-filter: none;
+
+  --bubble-in: #ffffff;
+  --bubble-out: #eeffde;
+  --bubble-out-text: #1c1d1f;
+  --bubble-shadow: 0 1px 2px rgba(16, 35, 47, 0.12);
+  --bubble-in-meta: #707579;
+  --bubble-out-meta: #4fae4e;
+  --bubble-in-reply-bg: rgba(51, 144, 236, 0.09);
+  --bubble-out-reply-bg: rgba(79, 174, 78, 0.14);
+  --bubble-out-reply-bar: #4fae4e;
+
+  --reaction-bg: rgba(51, 144, 236, 0.1);
+  --reaction-bg-out: rgba(79, 174, 78, 0.15);
+  --reaction-active-bg: #3390ec;
+  --reaction-active-text: #ffffff;
+
+  --date-pill-bg: rgba(74, 142, 58, 0.34);
+  --date-pill-text: #ffffff;
+
+  --text-primary: #1c1d1f;
+  --text-secondary: #707579;
+  --text-muted: #98a0a6;
+  --text-on-accent: #ffffff;
+  --text-on-active-row: #ffffff;
+  --text-on-active-row-muted: rgba(255, 255, 255, 0.85);
+
+  --accent: #3390ec;
+  --accent-hover: #2880d8;
+  --accent-soft: rgba(51, 144, 236, 0.12);
+  --badge-muted-bg: #c4c9cc;
+  --badge-muted-text: #ffffff;
+
+  --border: #e6e7e9;
+  --border-subtle: #eff0f2;
+  --shadow-popover: 0 8px 28px rgba(15, 23, 42, 0.16), 0 1px 4px rgba(15, 23, 42, 0.08);
+  --shadow-composer: 0 2px 10px rgba(16, 35, 47, 0.11);
+  --highlight-flash: rgba(51, 144, 236, 0.22);
+}
+
+/* ==================== 2. TELEGRAM NIGHT (Web A Dark) ==================== */
+:root[data-theme='night'] {
+  --bg-app: #0f0f0f;
+  --bg-rail: #181818;
+  --bg-panel: #212121;
+  --bg-panel-elevated: #282828;
+  --bg-hover: rgba(255, 255, 255, 0.06);
+  --bg-active-row: #766ac8;
+  --bg-input: #2c2c2c;
+  --bg-chip: rgba(255, 255, 255, 0.08);
+  --bg-chip-hover: rgba(255, 255, 255, 0.14);
+  --bg-scrim: rgba(0, 0, 0, 0.56);
+
+  --canvas-bg: radial-gradient(circle at 20% 20%, #191824 0%, #101014 55%, #0c0c0f 100%);
+  --canvas-pattern-opacity: 0.45;
+  --canvas-pattern-filter: invert(1);
+
+  --bubble-in: #212121;
+  --bubble-out: #766ac8;
+  --bubble-out-text: #ffffff;
+  --bubble-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --bubble-in-meta: #8e9297;
+  --bubble-out-meta: rgba(255, 255, 255, 0.74);
+  --bubble-in-reply-bg: rgba(135, 116, 225, 0.14);
+  --bubble-out-reply-bg: rgba(255, 255, 255, 0.14);
+  --bubble-out-reply-bar: rgba(255, 255, 255, 0.88);
+
+  --reaction-bg: rgba(255, 255, 255, 0.08);
+  --reaction-bg-out: rgba(255, 255, 255, 0.16);
+  --reaction-active-bg: #8774e1;
+  --reaction-active-text: #ffffff;
+
+  --date-pill-bg: rgba(33, 33, 33, 0.76);
+  --date-pill-text: #f1f2f4;
+
+  --text-primary: #f5f5f5;
+  --text-secondary: #aaaaaa;
+  --text-muted: #757575;
+  --text-on-accent: #ffffff;
+  --text-on-active-row: #ffffff;
+  --text-on-active-row-muted: rgba(255, 255, 255, 0.82);
+
+  --accent: #8774e1;
+  --accent-hover: #9685e8;
+  --accent-soft: rgba(135, 116, 225, 0.16);
+  --badge-muted-bg: #555555;
+  --badge-muted-text: #f5f5f5;
+
+  --border: #2f2f2f;
+  --border-subtle: #282828;
+  --shadow-popover: 0 10px 32px rgba(0, 0, 0, 0.52), 0 1px 4px rgba(0, 0, 0, 0.3);
+  --shadow-composer: 0 2px 12px rgba(0, 0, 0, 0.35);
+  --highlight-flash: rgba(135, 116, 225, 0.34);
+}
+
+/* ==================== 3. TELEGRAM TINTED (Desktop Classic) ==================== */
+:root[data-theme='tinted'] {
+  --bg-app: #0e1621;
+  --bg-rail: #101926;
+  --bg-panel: #17212b;
+  --bg-panel-elevated: #1e2c3a;
+  --bg-hover: rgba(255, 255, 255, 0.05);
+  --bg-active-row: #2b5278;
+  --bg-input: #242f3d;
+  --bg-chip: rgba(130, 177, 255, 0.1);
+  --bg-chip-hover: rgba(130, 177, 255, 0.18);
+  --bg-scrim: rgba(6, 12, 20, 0.62);
+
+  --canvas-bg: radial-gradient(circle at 30% 15%, #132234 0%, #0e1621 60%, #0b121b 100%);
+  --canvas-pattern-opacity: 0.42;
+  --canvas-pattern-filter: invert(1);
+
+  --bubble-in: #182533;
+  --bubble-out: #2b5278;
+  --bubble-out-text: #ffffff;
+  --bubble-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --bubble-in-meta: #6c7f93;
+  --bubble-out-meta: #7ea8d1;
+  --bubble-in-reply-bg: rgba(82, 136, 193, 0.14);
+  --bubble-out-reply-bg: rgba(255, 255, 255, 0.1);
+  --bubble-out-reply-bar: #6eb3f7;
+
+  --reaction-bg: rgba(110, 179, 247, 0.12);
+  --reaction-bg-out: rgba(255, 255, 255, 0.14);
+  --reaction-active-bg: #5288c1;
+  --reaction-active-text: #ffffff;
+
+  --date-pill-bg: rgba(24, 37, 51, 0.78);
+  --date-pill-text: #e6eff7;
+
+  --text-primary: #f5f7fa;
+  --text-secondary: #8ea1b5;
+  --text-muted: #64778b;
+  --text-on-accent: #ffffff;
+  --text-on-active-row: #ffffff;
+  --text-on-active-row-muted: rgba(255, 255, 255, 0.78);
+
+  --accent: #5288c1;
+  --accent-hover: #6298d1;
+  --accent-soft: rgba(82, 136, 193, 0.18);
+  --badge-muted-bg: #3e546a;
+  --badge-muted-text: #e6eff7;
+
+  --border: #0e1621;
+  --border-subtle: #1f2d3b;
+  --shadow-popover: 0 10px 32px rgba(0, 0, 0, 0.55), 0 1px 4px rgba(0, 0, 0, 0.35);
+  --shadow-composer: 0 2px 12px rgba(0, 0, 0, 0.35);
+  --highlight-flash: rgba(82, 136, 193, 0.35);
+}
+
+/* ==================== 4. GRUVBOX DARK (Neovim Classic) ==================== */
+:root[data-theme='gruvbox-dark'] {
+  --bg-app: #1d2021;
+  --bg-rail: #1d2021;
+  --bg-panel: #282828;
+  --bg-panel-elevated: #32302f;
+  --bg-hover: rgba(235, 219, 178, 0.07);
+  --bg-active-row: #d65d0e;
+  --bg-input: #3c3836;
+  --bg-chip: rgba(235, 219, 178, 0.08);
+  --bg-chip-hover: rgba(235, 219, 178, 0.15);
+  --bg-scrim: rgba(15, 16, 16, 0.68);
+
+  --canvas-bg: radial-gradient(circle at 25% 20%, #262321 0%, #1d2021 62%, #181a1b 100%);
+  --canvas-pattern-opacity: 0.38;
+  --canvas-pattern-filter: invert(1) sepia(0.35);
+
+  --bubble-in: #32302f;
+  --bubble-out: #45543e;
+  --bubble-out-text: #fbf1c7;
+  --bubble-shadow: 0 1px 2px rgba(0, 0, 0, 0.38);
+  --bubble-in-meta: #a89984;
+  --bubble-out-meta: #b8bb26;
+  --bubble-in-reply-bg: rgba(254, 128, 25, 0.14);
+  --bubble-out-reply-bg: rgba(184, 187, 38, 0.16);
+  --bubble-out-reply-bar: #b8bb26;
+
+  --reaction-bg: rgba(235, 219, 178, 0.09);
+  --reaction-bg-out: rgba(251, 241, 199, 0.14);
+  --reaction-active-bg: #fe8019;
+  --reaction-active-text: #1d2021;
+
+  --date-pill-bg: rgba(50, 48, 47, 0.86);
+  --date-pill-text: #ebdbb2;
+
+  --text-primary: #ebdbb2;
+  --text-secondary: #bdae93;
+  --text-muted: #928374;
+  --text-on-accent: #1d2021;
+  --text-on-active-row: #fbf1c7;
+  --text-on-active-row-muted: rgba(251, 241, 199, 0.84);
+
+  --accent: #fe8019;
+  --accent-hover: #fabd2f;
+  --accent-soft: rgba(254, 128, 25, 0.16);
+  --badge-muted-bg: #504945;
+  --badge-muted-text: #ebdbb2;
+  --success: #b8bb26;
+  --online: #b8bb26;
+  --danger: #fb4934;
+  --draft: #fb4934;
+
+  --border: #3c3836;
+  --border-subtle: #32302f;
+  --shadow-popover: 0 10px 32px rgba(0, 0, 0, 0.58), 0 1px 4px rgba(0, 0, 0, 0.35);
+  --shadow-composer: 0 2px 12px rgba(0, 0, 0, 0.4);
+  --highlight-flash: rgba(254, 128, 25, 0.28);
+}
+
+/* ==================== 5. SOLARIZED DARK ==================== */
+:root[data-theme='solarized-dark'] {
+  --bg-app: #002b36;
+  --bg-rail: #00212b;
+  --bg-panel: #073642;
+  --bg-panel-elevated: #0b414f;
+  --bg-hover: rgba(147, 161, 161, 0.09);
+  --bg-active-row: #268bd2;
+  --bg-input: #002b36;
+  --bg-chip: rgba(147, 161, 161, 0.11);
+  --bg-chip-hover: rgba(147, 161, 161, 0.18);
+  --bg-scrim: rgba(0, 20, 26, 0.68);
+
+  --canvas-bg: radial-gradient(circle at 24% 18%, #043340 0%, #002b36 60%, #00232c 100%);
+  --canvas-pattern-opacity: 0.4;
+  --canvas-pattern-filter: invert(1);
+
+  --bubble-in: #073642;
+  --bubble-out: #124c5c;
+  --bubble-out-text: #eee8d5;
+  --bubble-shadow: 0 1px 2px rgba(0, 15, 20, 0.4);
+  --bubble-in-meta: #657b83;
+  --bubble-out-meta: #2aa198;
+  --bubble-in-reply-bg: rgba(38, 139, 210, 0.16);
+  --bubble-out-reply-bg: rgba(42, 161, 152, 0.18);
+  --bubble-out-reply-bar: #2aa198;
+
+  --reaction-bg: rgba(147, 161, 161, 0.12);
+  --reaction-bg-out: rgba(238, 232, 213, 0.14);
+  --reaction-active-bg: #268bd2;
+  --reaction-active-text: #fdf6e3;
+
+  --date-pill-bg: rgba(7, 54, 66, 0.85);
+  --date-pill-text: #eee8d5;
+
+  --text-primary: #eee8d5;
+  --text-secondary: #93a1a1;
+  --text-muted: #657b83;
+  --text-on-accent: #fdf6e3;
+  --text-on-active-row: #fdf6e3;
+  --text-on-active-row-muted: rgba(253, 246, 227, 0.82);
+
+  --accent: #268bd2;
+  --accent-hover: #2aa198;
+  --accent-soft: rgba(38, 139, 210, 0.18);
+  --badge-muted-bg: #586e75;
+  --badge-muted-text: #eee8d5;
+  --success: #859900;
+  --online: #859900;
+  --danger: #dc322f;
+  --draft: #cb4b16;
+
+  --border: #0e4756;
+  --border-subtle: #0a3e4c;
+  --shadow-popover: 0 10px 32px rgba(0, 16, 20, 0.6), 0 1px 4px rgba(0, 16, 20, 0.35);
+  --shadow-composer: 0 2px 12px rgba(0, 16, 20, 0.42);
+  --highlight-flash: rgba(38, 139, 210, 0.32);
+}
+
+/* ==================== 6. SOLARIZED LIGHT ==================== */
+:root[data-theme='solarized-light'] {
+  --bg-app: #fdf6e3;
+  --bg-rail: #e7e0cc;
+  --bg-panel: #eee8d5;
+  --bg-panel-elevated: #f6f0dd;
+  --bg-hover: rgba(88, 110, 117, 0.09);
+  --bg-active-row: #268bd2;
+  --bg-input: #fdf6e3;
+  --bg-chip: rgba(88, 110, 117, 0.11);
+  --bg-chip-hover: rgba(88, 110, 117, 0.18);
+  --bg-scrim: rgba(7, 54, 66, 0.38);
+
+  --canvas-bg: linear-gradient(145deg, #fdf6e3 0%, #f5eed8 55%, #f9f2dd 100%);
+  --canvas-pattern-opacity: 0.45;
+  --canvas-pattern-filter: sepia(0.4);
+
+  --bubble-in: #ffffff;
+  --bubble-out: #e4ecc8;
+  --bubble-out-text: #073642;
+  --bubble-shadow: 0 1px 2px rgba(7, 54, 66, 0.1);
+  --bubble-in-meta: #839496;
+  --bubble-out-meta: #657b30;
+  --bubble-in-reply-bg: rgba(38, 139, 210, 0.1);
+  --bubble-out-reply-bg: rgba(133, 153, 0, 0.15);
+  --bubble-out-reply-bar: #859900;
+
+  --reaction-bg: rgba(38, 139, 210, 0.1);
+  --reaction-bg-out: rgba(133, 153, 0, 0.16);
+  --reaction-active-bg: #268bd2;
+  --reaction-active-text: #fdf6e3;
+
+  --date-pill-bg: rgba(88, 110, 117, 0.28);
+  --date-pill-text: #073642;
+
+  --text-primary: #073642;
+  --text-secondary: #586e75;
+  --text-muted: #839496;
+  --text-on-accent: #fdf6e3;
+  --text-on-active-row: #fdf6e3;
+  --text-on-active-row-muted: rgba(253, 246, 227, 0.85);
+
+  --accent: #268bd2;
+  --accent-hover: #1f76b4;
+  --accent-soft: rgba(38, 139, 210, 0.14);
+  --badge-muted-bg: #93a1a1;
+  --badge-muted-text: #fdf6e3;
+  --success: #859900;
+  --online: #859900;
+  --danger: #dc322f;
+  --draft: #cb4b16;
+
+  --border: #dcd5c1;
+  --border-subtle: #e4decb;
+  --shadow-popover: 0 8px 28px rgba(7, 54, 66, 0.15), 0 1px 4px rgba(7, 54, 66, 0.08);
+  --shadow-composer: 0 2px 10px rgba(7, 54, 66, 0.1);
+  --highlight-flash: rgba(38, 139, 210, 0.22);
+}
+
+/* ==================== 7. TOKYO NIGHT ==================== */
+:root[data-theme='tokyo-night'] {
+  --bg-app: #16161e;
+  --bg-rail: #13131a;
+  --bg-panel: #1a1b26;
+  --bg-panel-elevated: #24283b;
+  --bg-hover: rgba(192, 202, 245, 0.06);
+  --bg-active-row: #3d59a1;
+  --bg-input: #24283b;
+  --bg-chip: rgba(122, 162, 247, 0.11);
+  --bg-chip-hover: rgba(122, 162, 247, 0.18);
+  --bg-scrim: rgba(10, 11, 18, 0.66);
+
+  --canvas-bg: radial-gradient(circle at 20% 20%, #1d2030 0%, #16161e 58%, #111118 100%);
+  --canvas-pattern-opacity: 0.42;
+  --canvas-pattern-filter: invert(1);
+
+  --bubble-in: #24283b;
+  --bubble-out: #2f4578;
+  --bubble-out-text: #eef2ff;
+  --bubble-shadow: 0 1px 2px rgba(0, 0, 0, 0.38);
+  --bubble-in-meta: #787c99;
+  --bubble-out-meta: #9ece6a;
+  --bubble-in-reply-bg: rgba(122, 162, 247, 0.14);
+  --bubble-out-reply-bg: rgba(255, 255, 255, 0.12);
+  --bubble-out-reply-bar: #7dcfff;
+
+  --reaction-bg: rgba(122, 162, 247, 0.13);
+  --reaction-bg-out: rgba(255, 255, 255, 0.14);
+  --reaction-active-bg: #7aa2f7;
+  --reaction-active-text: #16161e;
+
+  --date-pill-bg: rgba(36, 40, 59, 0.82);
+  --date-pill-text: #c0caf5;
+
+  --text-primary: #c0caf5;
+  --text-secondary: #8b93b8;
+  --text-muted: #565f89;
+  --text-on-accent: #16161e;
+  --text-on-active-row: #ffffff;
+  --text-on-active-row-muted: rgba(255, 255, 255, 0.82);
+
+  --accent: #7aa2f7;
+  --accent-hover: #89b4fa;
+  --accent-soft: rgba(122, 162, 247, 0.16);
+  --badge-muted-bg: #414868;
+  --badge-muted-text: #c0caf5;
+  --success: #9ece6a;
+  --online: #9ece6a;
+  --danger: #f7768e;
+  --draft: #f7768e;
+
+  --border: #292e42;
+  --border-subtle: #232738;
+  --shadow-popover: 0 10px 32px rgba(0, 0, 0, 0.56), 0 1px 4px rgba(0, 0, 0, 0.35);
+  --shadow-composer: 0 2px 12px rgba(0, 0, 0, 0.38);
+  --highlight-flash: rgba(122, 162, 247, 0.3);
+}
+
+/* ==================== 8. CATPPUCCIN MOCHA ==================== */
+:root[data-theme='catppuccin-mocha'] {
+  --bg-app: #11111b;
+  --bg-rail: #181825;
+  --bg-panel: #1e1e2e;
+  --bg-panel-elevated: #2a2b3d;
+  --bg-hover: rgba(205, 214, 244, 0.06);
+  --bg-active-row: #6c5299;
+  --bg-input: #313244;
+  --bg-chip: rgba(203, 166, 247, 0.11);
+  --bg-chip-hover: rgba(203, 166, 247, 0.18);
+  --bg-scrim: rgba(10, 10, 18, 0.66);
+
+  --canvas-bg: radial-gradient(circle at 22% 20%, #1c1b29 0%, #141420 55%, #11111b 100%);
+  --canvas-pattern-opacity: 0.42;
+  --canvas-pattern-filter: invert(1);
+
+  --bubble-in: #28293b;
+  --bubble-out: #4e3f6e;
+  --bubble-out-text: #f5f0ff;
+  --bubble-shadow: 0 1px 2px rgba(0, 0, 0, 0.38);
+  --bubble-in-meta: #9399b2;
+  --bubble-out-meta: #cba6f7;
+  --bubble-in-reply-bg: rgba(203, 166, 247, 0.13);
+  --bubble-out-reply-bg: rgba(255, 255, 255, 0.12);
+  --bubble-out-reply-bar: #f5c2e7;
+
+  --reaction-bg: rgba(203, 166, 247, 0.12);
+  --reaction-bg-out: rgba(255, 255, 255, 0.14);
+  --reaction-active-bg: #cba6f7;
+  --reaction-active-text: #11111b;
+
+  --date-pill-bg: rgba(49, 50, 68, 0.82);
+  --date-pill-text: #cdd6f4;
+
+  --text-primary: #cdd6f4;
+  --text-secondary: #a6adc8;
+  --text-muted: #6c7086;
+  --text-on-accent: #11111b;
+  --text-on-active-row: #ffffff;
+  --text-on-active-row-muted: rgba(255, 255, 255, 0.84);
+
+  --accent: #cba6f7;
+  --accent-hover: #d7b8fa;
+  --accent-soft: rgba(203, 166, 247, 0.16);
+  --badge-muted-bg: #45475a;
+  --badge-muted-text: #cdd6f4;
+  --success: #a6e3a1;
+  --online: #a6e3a1;
+  --danger: #f38ba8;
+  --draft: #f38ba8;
+
+  --border: #313244;
+  --border-subtle: #28293b;
+  --shadow-popover: 0 10px 32px rgba(0, 0, 0, 0.56), 0 1px 4px rgba(0, 0, 0, 0.35);
+  --shadow-composer: 0 2px 12px rgba(0, 0, 0, 0.38);
+  --highlight-flash: rgba(203, 166, 247, 0.3);
+}
+
+/* ==================== 9. NORD ==================== */
+:root[data-theme='nord'] {
+  --bg-app: #242933;
+  --bg-rail: #262c36;
+  --bg-panel: #2e3440;
+  --bg-panel-elevated: #3b4252;
+  --bg-hover: rgba(236, 239, 244, 0.06);
+  --bg-active-row: #5e81ac;
+  --bg-input: #3b4252;
+  --bg-chip: rgba(136, 192, 208, 0.11);
+  --bg-chip-hover: rgba(136, 192, 208, 0.18);
+  --bg-scrim: rgba(24, 28, 36, 0.65);
+
+  --canvas-bg: radial-gradient(circle at 25% 18%, #2b3240 0%, #242933 60%, #1f242d 100%);
+  --canvas-pattern-opacity: 0.4;
+  --canvas-pattern-filter: invert(1);
+
+  --bubble-in: #3b4252;
+  --bubble-out: #3d5870;
+  --bubble-out-text: #eceff4;
+  --bubble-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --bubble-in-meta: #9aa5b6;
+  --bubble-out-meta: #88c0d0;
+  --bubble-in-reply-bg: rgba(136, 192, 208, 0.14);
+  --bubble-out-reply-bg: rgba(236, 239, 244, 0.12);
+  --bubble-out-reply-bar: #88c0d0;
+
+  --reaction-bg: rgba(136, 192, 208, 0.12);
+  --reaction-bg-out: rgba(236, 239, 244, 0.14);
+  --reaction-active-bg: #88c0d0;
+  --reaction-active-text: #242933;
+
+  --date-pill-bg: rgba(59, 66, 82, 0.84);
+  --date-pill-text: #eceff4;
+
+  --text-primary: #eceff4;
+  --text-secondary: #b8c2d1;
+  --text-muted: #7b889c;
+  --text-on-accent: #242933;
+  --text-on-active-row: #eceff4;
+  --text-on-active-row-muted: rgba(236, 239, 244, 0.82);
+
+  --accent: #88c0d0;
+  --accent-hover: #8fbcbb;
+  --accent-soft: rgba(136, 192, 208, 0.16);
+  --badge-muted-bg: #4c566a;
+  --badge-muted-text: #eceff4;
+  --success: #a3be8c;
+  --online: #a3be8c;
+  --danger: #bf616a;
+  --draft: #d08770;
+
+  --border: #3b4252;
+  --border-subtle: #353c4a;
+  --shadow-popover: 0 10px 32px rgba(15, 19, 26, 0.5), 0 1px 4px rgba(15, 19, 26, 0.3);
+  --shadow-composer: 0 2px 12px rgba(15, 19, 26, 0.34);
+  --highlight-flash: rgba(136, 192, 208, 0.3);
+}
+
+/* ==================== 10. DRACULA ==================== */
+:root[data-theme='dracula'] {
+  --bg-app: #1e1f29;
+  --bg-rail: #21222c;
+  --bg-panel: #282a36;
+  --bg-panel-elevated: #343746;
+  --bg-hover: rgba(248, 248, 242, 0.06);
+  --bg-active-row: #6b4fa8;
+  --bg-input: #343746;
+  --bg-chip: rgba(189, 147, 249, 0.12);
+  --bg-chip-hover: rgba(189, 147, 249, 0.2);
+  --bg-scrim: rgba(14, 15, 22, 0.68);
+
+  --canvas-bg: radial-gradient(circle at 20% 20%, #262837 0%, #1e1f29 60%, #191a23 100%);
+  --canvas-pattern-opacity: 0.42;
+  --canvas-pattern-filter: invert(1);
+
+  --bubble-in: #343746;
+  --bubble-out: #4d3f73;
+  --bubble-out-text: #f8f8f2;
+  --bubble-shadow: 0 1px 2px rgba(0, 0, 0, 0.38);
+  --bubble-in-meta: #969ec0;
+  --bubble-out-meta: #ff79c6;
+  --bubble-in-reply-bg: rgba(189, 147, 249, 0.14);
+  --bubble-out-reply-bg: rgba(255, 121, 198, 0.14);
+  --bubble-out-reply-bar: #ff79c6;
+
+  --reaction-bg: rgba(189, 147, 249, 0.13);
+  --reaction-bg-out: rgba(248, 248, 242, 0.15);
+  --reaction-active-bg: #bd93f9;
+  --reaction-active-text: #1e1f29;
+
+  --date-pill-bg: rgba(52, 55, 70, 0.84);
+  --date-pill-text: #f8f8f2;
+
+  --text-primary: #f8f8f2;
+  --text-secondary: #a8b0d0;
+  --text-muted: #6272a4;
+  --text-on-accent: #1e1f29;
+  --text-on-active-row: #f8f8f2;
+  --text-on-active-row-muted: rgba(248, 248, 242, 0.82);
+
+  --accent: #bd93f9;
+  --accent-hover: #caa6fb;
+  --accent-soft: rgba(189, 147, 249, 0.16);
+  --badge-muted-bg: #44475a;
+  --badge-muted-text: #f8f8f2;
+  --success: #50fa7b;
+  --online: #50fa7b;
+  --danger: #ff5555;
+  --draft: #ff79c6;
+
+  --border: #3d4052;
+  --border-subtle: #323544;
+  --shadow-popover: 0 10px 32px rgba(0, 0, 0, 0.56), 0 1px 4px rgba(0, 0, 0, 0.35);
+  --shadow-composer: 0 2px 12px rgba(0, 0, 0, 0.38);
+  --highlight-flash: rgba(189, 147, 249, 0.32);
+}
+
+/* ==================== 11. ROSÉ PINE ==================== */
+:root[data-theme='rose-pine'] {
+  --bg-app: #191724;
+  --bg-rail: #161420;
+  --bg-panel: #1f1d2e;
+  --bg-panel-elevated: #26233a;
+  --bg-hover: rgba(224, 222, 244, 0.06);
+  --bg-active-row: #6e527a;
+  --bg-input: #26233a;
+  --bg-chip: rgba(235, 188, 186, 0.11);
+  --bg-chip-hover: rgba(235, 188, 186, 0.18);
+  --bg-scrim: rgba(12, 10, 18, 0.68);
+
+  --canvas-bg: radial-gradient(circle at 22% 20%, #221f33 0%, #191724 58%, #14121d 100%);
+  --canvas-pattern-opacity: 0.4;
+  --canvas-pattern-filter: invert(1);
+
+  --bubble-in: #26233a;
+  --bubble-out: #443757;
+  --bubble-out-text: #f4f1ff;
+  --bubble-shadow: 0 1px 2px rgba(0, 0, 0, 0.38);
+  --bubble-in-meta: #908caa;
+  --bubble-out-meta: #ebbcba;
+  --bubble-in-reply-bg: rgba(235, 188, 186, 0.12);
+  --bubble-out-reply-bg: rgba(235, 188, 186, 0.14);
+  --bubble-out-reply-bar: #ebbcba;
+
+  --reaction-bg: rgba(235, 188, 186, 0.12);
+  --reaction-bg-out: rgba(224, 222, 244, 0.14);
+  --reaction-active-bg: #ebbcba;
+  --reaction-active-text: #191724;
+
+  --date-pill-bg: rgba(38, 35, 58, 0.84);
+  --date-pill-text: #e0def4;
+
+  --text-primary: #e0def4;
+  --text-secondary: #908caa;
+  --text-muted: #6e6a86;
+  --text-on-accent: #191724;
+  --text-on-active-row: #ffffff;
+  --text-on-active-row-muted: rgba(255, 255, 255, 0.82);
+
+  --accent: #ebbcba;
+  --accent-hover: #f3cbc9;
+  --accent-soft: rgba(235, 188, 186, 0.16);
+  --badge-muted-bg: #403d52;
+  --badge-muted-text: #e0def4;
+  --success: #9ccfd8;
+  --online: #9ccfd8;
+  --danger: #eb6f92;
+  --draft: #eb6f92;
+
+  --border: #2e2a44;
+  --border-subtle: #26233a;
+  --shadow-popover: 0 10px 32px rgba(0, 0, 0, 0.56), 0 1px 4px rgba(0, 0, 0, 0.35);
+  --shadow-composer: 0 2px 12px rgba(0, 0, 0, 0.38);
+  --highlight-flash: rgba(235, 188, 186, 0.28);
+}
