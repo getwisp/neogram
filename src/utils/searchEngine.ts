@@ -102,6 +102,7 @@ interface IndexedRoom {
   prefixIndex: Map<string, number[]>;
 }
 
+// eslint-disable-next-line no-control-regex -- matching the control characters is the point of the check
 const ASCII_ONLY_RE = /^[\x00-\x7F]*$/;
 const DIACRITICS_RE = /[\u0300-\u036f]/g;
 const WORD_SPLIT_RE = /[\s,.;:!?()[\]{}<>"'`~|\\/+*=]+/;

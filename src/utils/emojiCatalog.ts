@@ -267,7 +267,7 @@ export interface EmojiShortcodeTrigger {
   tokenEnd: number;
 }
 
-const SHORTCODE_TRIGGER_RE = /(?:^|[\s(\[{—–-])(:([a-z0-9_+-]{2,32}))$/i;
+const SHORTCODE_TRIGGER_RE = /(?:^|[\s([{—–-])(:([a-z0-9_+-]{2,32}))$/i;
 
 /**
  * Detects an active Telegram-style `:emoji_name` autocomplete query at the cursor.
