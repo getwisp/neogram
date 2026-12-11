@@ -1,10 +1,20 @@
-import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { ChevronDown, Loader2 } from 'lucide-react';
 import { useChatStore } from '../store/useChatStore';
 import type { MatrixRoom, MatrixTimelineEvent } from '../types/matrix';
 import { formatDateDivider } from '../utils/format';
 import { buildGroupedTimeline } from '../utils/grouping';
 import { parseSearchQuery, searchRoomTimeline } from '../utils/searchEngine';
+import { ErrorBoundary } from './ErrorBoundary';
 import { MediaAlbumBubble } from './MediaAlbumBubble';
 import { MessageBubble } from './MessageBubble';
 
@@ -12,6 +22,18 @@ interface MessageListProps {
   room: MatrixRoom;
   events: MatrixTimelineEvent[];
   allRoomEvents: MatrixTimelineEvent[];
+}
+
+/** How long scrolling must be still before the newest message counts as read */
+const READ_ACK_SETTLE_MS = 250;
+
+/** Stands in for a message whose rendering threw, so one bad event cannot blank the conversation */
+function UnrenderableMessage({ eventId }: { eventId: string }) {
+  return (
+    <div className="service-notice msg-render-error" data-event-id={eventId} role="alert">
+      Couldn't display this message
+    </div>
+  );
 }
 
 export function MessageList({ room, events, allRoomEvents }: MessageListProps) {
@@ -30,6 +52,9 @@ export function MessageList({ room, events, allRoomEvents }: MessageListProps) {
   const inChatMatchIndex = useChatStore((s) => s.inChatMatchIndex);
   const setInChatMatches = useChatStore((s) => s.setInChatMatches);
   const loadMoreMessages = useChatStore((s) => s.loadMoreMessages);
+  const markRoomRead = useChatStore((s) => s.markRoomReadUnread);
+  const mobileView = useChatStore((s) => s.mobileView);
+  const pendingRoomJump = useChatStore((s) => s.pendingRoomJump);
 
   const deferredQuery = useDeferredValue(inChatSearchQuery);
 
@@ -48,6 +73,8 @@ export function MessageList({ room, events, allRoomEvents }: MessageListProps) {
     prevScrollHeight: number;
     prevScrollTop: number;
   } | null>(null);
+  const readAckTimerRef = useRef<number | null>(null);
+  const lastReadAckRef = useRef('');
 
   const reachedHistoryStart = Boolean(reachedStartMap[room.roomId]);
 
@@ -136,6 +163,74 @@ export function MessageList({ room, events, allRoomEvents }: MessageListProps) {
   const lastEventId = lastEvent?.eventId;
   const viewKey = `${room.roomId}|${activeThreadRootId ?? ''}`;
 
+  // Telegram-style read receipts: the room is marked read only while its newest message is really
+  // on screen. Opening a room, or arriving in it through a search result or permalink, is not reading.
+  const newestMessageIsOnScreen = (el: HTMLDivElement) => {
+    const target = lastEventId
+      ? el.querySelector(`[data-event-id="${CSS.escape(lastEventId)}"]`)
+      : null;
+    if (!target) {
+      // Hidden and unsupported events have no element: fall back to the scroll position
+      return el.scrollHeight - el.scrollTop - el.clientHeight <= 120;
+    }
+    const viewport = el.getBoundingClientRect();
+    const rect = target.getBoundingClientRect();
+    return rect.top < viewport.bottom && rect.bottom > viewport.top;
+  };
+
+  // Threads and filter-only search show a slice of the room rather than its latest messages
+  const sliceView = Boolean(activeThreadRootId || (isInChatFiltering && inChatSearchFilterOnly));
+
+  const scheduleReadAck = (delay: number) => {
+    if (readAckTimerRef.current !== null) window.clearTimeout(readAckTimerRef.current);
+    readAckTimerRef.current = window.setTimeout(() => {
+      readAckTimerRef.current = null;
+      const el = scrollRef.current;
+      // The room was opened for one specific message that is still on its way into view
+      if (pendingRoomJump?.roomId === room.roomId) return;
+      // A hidden pane (phone chat list, background tab), a thread, a filtered search or a scrolled-past
+      // newest message all mean it is not on screen. Seeing it again later counts as reading it again,
+      // even after the room was marked unread.
+      if (
+        !el ||
+        !el.clientHeight ||
+        document.visibilityState !== 'visible' ||
+        sliceView ||
+        !newestMessageIsOnScreen(el)
+      ) {
+        lastReadAckRef.current = '';
+        return;
+      }
+      const ackKey = `${viewKey}|${lastEventId ?? ''}`;
+      if (ackKey === lastReadAckRef.current) return;
+      lastReadAckRef.current = ackKey;
+      void markRoomRead(room.roomId, true);
+    }, delay);
+  };
+
+  const recheckReadAck = useEffectEvent(() => scheduleReadAck(READ_ACK_SETTLE_MS));
+
+  // A landed jump, a return to the chat pane, leaving a thread or filtered view, or the tab coming
+  // back re-checks what is on screen (a hidden pane simply resets, see above)
+  useEffect(() => {
+    recheckReadAck();
+  }, [pendingRoomJump, mobileView, sliceView, recheckReadAck]);
+
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') recheckReadAck();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, [recheckReadAck]);
+
+  useEffect(
+    () => () => {
+      if (readAckTimerRef.current !== null) window.clearTimeout(readAckTimerRef.current);
+    },
+    []
+  );
+
   const triggerLoadMore = useCallback(async () => {
     if (
       adapterMode !== 'live' ||
@@ -205,6 +300,9 @@ export function MessageList({ room, events, allRoomEvents }: MessageListProps) {
       setUnreadWhileScrolledUp(0);
       prevLastEventIdRef.current = lastEventId;
       el.scrollTop = el.scrollHeight;
+      // Coming back into a view reads its newest message again, even if it was marked unread since
+      lastReadAckRef.current = '';
+      scheduleReadAck(READ_ACK_SETTLE_MS);
       return;
     }
 
@@ -214,6 +312,7 @@ export function MessageList({ room, events, allRoomEvents }: MessageListProps) {
       if (isAtBottomRef.current || isMine) {
         el.scrollTop = el.scrollHeight;
         setUnreadWhileScrolledUp(0);
+        scheduleReadAck(READ_ACK_SETTLE_MS);
       } else {
         setUnreadWhileScrolledUp((n) => n + 1);
       }
@@ -230,6 +329,7 @@ export function MessageList({ room, events, allRoomEvents }: MessageListProps) {
     if (atBottom) {
       setUnreadWhileScrolledUp(0);
     }
+    scheduleReadAck(READ_ACK_SETTLE_MS);
 
     // Auto-paginate older history as user scrolls near the top
     if (
@@ -298,43 +398,53 @@ export function MessageList({ room, events, allRoomEvents }: MessageListProps) {
                   activeSearchMatchId && item.events.some((ev) => ev.eventId === activeSearchMatchId),
                 );
                 return (
-                  <MediaAlbumBubble
+                  <ErrorBoundary
                     key={item.key}
-                    events={item.events}
+                    fallback={<UnrenderableMessage eventId={item.events[0]?.eventId ?? ''} />}
+                    resetKeys={[item.events[0]?.eventId]}
+                  >
+                    <MediaAlbumBubble
+                      events={item.events}
+                      position={item.position}
+                      showSenderName={item.showSenderName}
+                      showAvatar={item.showAvatar}
+                      hasTail={item.hasTail}
+                      isGroupLike={isGroupLike}
+                      highlightTerms={albumHasMatch ? highlightTerms : undefined}
+                      isSearchActiveMatch={isActiveAlbum}
+                      replyTarget={
+                        firstReplyId
+                          ? eventMap.get(firstReplyId) ?? resolvedEvents[firstReplyId]
+                          : undefined
+                      }
+                    />
+                  </ErrorBoundary>
+                );
+              }
+              const evMatches = Boolean(matchedEventIdSet?.has(item.event.eventId));
+              return (
+                <ErrorBoundary
+                  key={item.key}
+                  fallback={<UnrenderableMessage eventId={item.event.eventId} />}
+                  resetKeys={[item.event.eventId]}
+                >
+                  <MessageBubble
+                    event={item.event}
                     position={item.position}
                     showSenderName={item.showSenderName}
                     showAvatar={item.showAvatar}
                     hasTail={item.hasTail}
                     isGroupLike={isGroupLike}
-                    highlightTerms={albumHasMatch ? highlightTerms : undefined}
-                    isSearchActiveMatch={isActiveAlbum}
+                    highlightTerms={evMatches ? highlightTerms : undefined}
+                    isSearchActiveMatch={activeSearchMatchId === item.event.eventId}
                     replyTarget={
-                      firstReplyId
-                        ? eventMap.get(firstReplyId) ?? resolvedEvents[firstReplyId]
+                      item.event.replyToEventId
+                        ? eventMap.get(item.event.replyToEventId) ??
+                          resolvedEvents[item.event.replyToEventId]
                         : undefined
                     }
                   />
-                );
-              }
-              const evMatches = Boolean(matchedEventIdSet?.has(item.event.eventId));
-              return (
-                <MessageBubble
-                  key={item.key}
-                  event={item.event}
-                  position={item.position}
-                  showSenderName={item.showSenderName}
-                  showAvatar={item.showAvatar}
-                  hasTail={item.hasTail}
-                  isGroupLike={isGroupLike}
-                  highlightTerms={evMatches ? highlightTerms : undefined}
-                  isSearchActiveMatch={activeSearchMatchId === item.event.eventId}
-                  replyTarget={
-                    item.event.replyToEventId
-                      ? eventMap.get(item.event.replyToEventId) ??
-                        resolvedEvents[item.event.replyToEventId]
-                      : undefined
-                  }
-                />
+                </ErrorBoundary>
               );
             })
           )}

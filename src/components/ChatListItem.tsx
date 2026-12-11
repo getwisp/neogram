@@ -5,6 +5,7 @@ import type { MatrixRoom, MatrixTimelineEvent } from '../types/matrix';
 import { findDmPeerId } from '../utils/bridgedAccounts';
 import { formatChatListTime, getLastEventPreview } from '../utils/format';
 import { Avatar, DeliveryTicks } from './Avatar';
+import { ErrorBoundary } from './ErrorBoundary';
 
 interface ChatListItemProps {
   room: MatrixRoom;
@@ -12,7 +13,49 @@ interface ChatListItemProps {
   active: boolean;
 }
 
-export function ChatListItem({ room, lastEvent, active }: ChatListItemProps) {
+/**
+ * A chat list row behind an error boundary: one chat whose preview cannot be rendered
+ * must not take the rest of the list with it.
+ */
+export function ChatListItem(props: ChatListItemProps) {
+  return (
+    <ErrorBoundary
+      fallback={<ChatRowError room={props.room} active={props.active} />}
+      resetKeys={[props.room, props.lastEvent]}
+    >
+      <ChatRow {...props} />
+    </ErrorBoundary>
+  );
+}
+
+/** Keeps a chat reachable from the list when its full row fails to render */
+function ChatRowError({ room, active }: Pick<ChatListItemProps, 'room' | 'active'>) {
+  const selectRoom = useChatStore((s) => s.selectRoom);
+
+  return (
+    <button
+      type="button"
+      className={`chat-row ${active ? 'active' : ''}`}
+      onClick={() => selectRoom(room.roomId)}
+      title="This chat couldn't be displayed"
+    >
+      <Avatar
+        name={room.name}
+        colorIndex={room.avatarColor}
+        size={48}
+        kind={room.roomKind}
+        avatarMxcUrl={room.avatarMxcUrl}
+      />
+      <div className="chat-row-body">
+        <div className="chat-row-top">
+          <span className="chat-row-title">{room.name}</span>
+        </div>
+      </div>
+    </button>
+  );
+}
+
+function ChatRow({ room, lastEvent, active }: ChatListItemProps) {
   const currentUserId = useChatStore((s) => s.currentUserId);
   const users = useChatStore((s) => s.users);
   const selectRoom = useChatStore((s) => s.selectRoom);

@@ -97,7 +97,7 @@ export function LinkPreviewCard({ body, linkPreviews, roomId }: LinkPreviewCardP
   const openUserProfile = useChatStore((s) => s.openUserProfile);
   const joinRoom = useChatStore((s) => s.joinRoom);
   const selectRoom = useChatStore((s) => s.selectRoom);
-  const jumpToEvent = useChatStore((s) => s.jumpToEvent);
+  const openRoomAtEvent = useChatStore((s) => s.openRoomAtEvent);
   const fetchUrlPreview = useChatStore((s) => s.fetchUrlPreview);
   const fetchRoomPreview = useChatStore((s) => s.fetchRoomPreview);
   const showToast = useChatStore((s) => s.showToast);
@@ -325,9 +325,11 @@ export function LinkPreviewCard({ body, linkPreviews, roomId }: LinkPreviewCardP
               type="button"
               className="smart-embed-cta"
               onClick={() => {
-                selectRoom(existingJoinedRoom.roomId);
                 if (smartEmbed.eventId) {
-                  window.setTimeout(() => jumpToEvent(smartEmbed.eventId as EventId), 150);
+                  // The jump holds read receipts until the linked message is in view
+                  openRoomAtEvent(existingJoinedRoom.roomId, smartEmbed.eventId as EventId);
+                } else {
+                  selectRoom(existingJoinedRoom.roomId);
                 }
               }}
             >
@@ -341,11 +343,12 @@ export function LinkPreviewCard({ body, linkPreviews, roomId }: LinkPreviewCardP
               onClick={async () => {
                 setJoiningRoom(true);
                 try {
-                  await joinRoom(smartEmbed.targetId, smartEmbed.viaServers);
-                  // Permalinks point at one message: bring it into view once the room is open
-                  if (smartEmbed.eventId) {
-                    window.setTimeout(() => jumpToEvent(smartEmbed.eventId as EventId), 600);
-                  }
+                  // Permalinks point at one message: the store brings it into view once the room is open
+                  await joinRoom(
+                    smartEmbed.targetId,
+                    smartEmbed.viaServers,
+                    smartEmbed.eventId as EventId | undefined,
+                  );
                 } catch (err) {
                   showToast(err instanceof Error ? err.message : 'Unable to join room');
                 } finally {

@@ -50,6 +50,7 @@ import type {
   SyncState,
 } from './matrixAdapter';
 import type { MatrixSession } from './sessionStorage';
+import { TYPING_TIMEOUT_MS, TypingNotifier } from './typingNotifier';
 import {
   clearMediaCache,
   downloadMatrixMedia,
@@ -443,6 +444,9 @@ export class MatrixJsSdkAdapter implements MatrixClientAdapter {
   private listeners = new Set<AdapterListener>();
   private snapshot: MatrixSnapshot;
   private drafts: Record<string, string> = {};
+  private typingNotifier = new TypingNotifier((roomId, typing) => {
+    void this.client?.sendTyping(roomId, typing, TYPING_TIMEOUT_MS).catch(() => {});
+  });
   private notes: Record<string, string> = {};
   private syncState: SyncState = 'idle';
   private syncError?: string;
@@ -1009,6 +1013,7 @@ export class MatrixJsSdkAdapter implements MatrixClientAdapter {
       window.clearTimeout(this.trustRefreshTimer);
       this.trustRefreshTimer = null;
     }
+    this.typingNotifier.dispose();
     if (this.client) {
       this.client.removeAllListeners();
       this.client.stopClient();
@@ -1019,7 +1024,7 @@ export class MatrixJsSdkAdapter implements MatrixClientAdapter {
 
   sendTyping(roomId: RoomId, typing: boolean): void {
     if (!this.client) return;
-    void this.client.sendTyping(roomId, typing, 12_000).catch(() => {});
+    this.typingNotifier.notify(roomId, typing);
   }
 
   async loadMoreMessages(roomId: RoomId): Promise<boolean> {
@@ -3962,7 +3967,14 @@ export class MatrixJsSdkAdapter implements MatrixClientAdapter {
 
   setRoomDraft(roomId: RoomId, draft: string): void {
     this.drafts[roomId] = draft;
-    this.scheduleRebuild();
+    // The draft changes on every keystroke, so patch this one room instead of rebuilding every
+    // timeline; the next full rebuild reads the same value back from `this.drafts`.
+    const idx = this.snapshot.rooms.findIndex((r) => r.roomId === roomId);
+    if (idx < 0 || this.snapshot.rooms[idx].draft === draft) return;
+    const rooms = this.snapshot.rooms.slice();
+    rooms[idx] = { ...rooms[idx], draft };
+    this.snapshot = { ...this.snapshot, rooms };
+    this.notify();
   }
 
   setContactNote(roomId: RoomId, note: string): void {
@@ -4045,12 +4057,9 @@ export class MatrixJsSdkAdapter implements MatrixClientAdapter {
       target,
       viaServers && viaServers.length > 0 ? { viaServers } : undefined,
     );
-    if (joined.isSpaceRoom()) {
-      // Spaces become folders rather than chats: publish it before the caller picks a room
-      this.rebuildSnapshot();
-    } else {
-      this.scheduleRebuild();
-    }
+    // Publish the joined room before the caller opens it or names it in a toast. Spaces become
+    // folders rather than chats, so they have to be visible before the caller picks a room too.
+    this.rebuildSnapshot();
     return joined.roomId as RoomId;
   }
 

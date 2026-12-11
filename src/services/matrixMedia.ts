@@ -117,13 +117,35 @@ export function parseMxcUri(mxcUrl: string): { serverName: string; mediaId: stri
   };
 }
 
-const blobUrlCache = new Map<string, string>();
+// Decoded media is kept in a least-recently-resolved order and evicted once it outgrows either
+// limit. The limits are generous because callers keep resolved blob URLs around after the fact
+// (the lightbox, profile dialogs), and a revoked URL no longer loads.
+const MAX_CACHED_MEDIA_ENTRIES = 400;
+const MAX_CACHED_MEDIA_BYTES = 256 * 1024 * 1024;
+
+interface CachedBlob {
+  url: string;
+  bytes: number;
+}
+
+const blobUrlCache = new Map<string, CachedBlob>();
+let cachedMediaBytes = 0;
 const blobMimeByUrl = new Map<string, string>();
 const inflightDownloads = new Map<string, Promise<string>>();
 
 export function getCachedBlobMime(url?: string | null): string | undefined {
   if (!url) return undefined;
   return blobMimeByUrl.get(url);
+}
+
+function evictOldestCachedMedia(): void {
+  const oldest = blobUrlCache.entries().next();
+  if (oldest.done) return;
+  const [key, entry] = oldest.value;
+  blobUrlCache.delete(key);
+  cachedMediaBytes -= entry.bytes;
+  blobMimeByUrl.delete(entry.url);
+  URL.revokeObjectURL(entry.url);
 }
 
 function sniffBinaryMime(bytes: Uint8Array): string | undefined {
@@ -152,10 +174,11 @@ function sniffBinaryMime(bytes: Uint8Array): string | undefined {
 }
 
 export function clearMediaCache() {
-  for (const url of blobUrlCache.values()) {
-    URL.revokeObjectURL(url);
+  for (const entry of blobUrlCache.values()) {
+    URL.revokeObjectURL(entry.url);
   }
   blobUrlCache.clear();
+  cachedMediaBytes = 0;
   blobMimeByUrl.clear();
   inflightDownloads.clear();
 }
@@ -174,7 +197,12 @@ export async function downloadMatrixMedia(params: {
 
   const cacheKey = `${mxcUrl}|${encryptedFile ? 'enc' : 'raw'}|${thumbnail && !encryptedFile ? 'thumb' : 'full'}`;
   const cached = blobUrlCache.get(cacheKey);
-  if (cached) return cached;
+  if (cached) {
+    // Re-insert so the entry counts as recently used and eviction reaches the oldest first
+    blobUrlCache.delete(cacheKey);
+    blobUrlCache.set(cacheKey, cached);
+    return cached.url;
+  }
 
   const existing = inflightDownloads.get(cacheKey);
   if (existing) return existing;
@@ -240,8 +268,16 @@ export async function downloadMatrixMedia(params: {
     }
 
     const objectUrl = URL.createObjectURL(blob);
-    blobUrlCache.set(cacheKey, objectUrl);
+    blobUrlCache.set(cacheKey, { url: objectUrl, bytes: blob.size });
+    cachedMediaBytes += blob.size;
     blobMimeByUrl.set(objectUrl, effectiveMime);
+    // The entry just added is the newest one, so it is never the one dropped here
+    while (
+      blobUrlCache.size > MAX_CACHED_MEDIA_ENTRIES ||
+      (cachedMediaBytes > MAX_CACHED_MEDIA_BYTES && blobUrlCache.size > 1)
+    ) {
+      evictOldestCachedMedia();
+    }
     return objectUrl;
   })().finally(() => {
     inflightDownloads.delete(cacheKey);

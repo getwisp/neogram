@@ -146,7 +146,7 @@ export function ChatList() {
   const joinSpaceRoom = useChatStore((s) => s.joinSpaceRoom);
   const loadSpaceRooms = useChatStore((s) => s.loadSpaceRooms);
   const openContextMenu = useChatStore((s) => s.openContextMenu);
-  const jumpToEvent = useChatStore((s) => s.jumpToEvent);
+  const openRoomAtEvent = useChatStore((s) => s.openRoomAtEvent);
   const searchServerMessages = useChatStore((s) => s.searchServerMessages);
   const searchDirectory = useChatStore((s) => s.searchDirectory);
 
@@ -435,10 +435,9 @@ export function ChatList() {
     const room = roomById.get(ev.roomId);
     if (!room) return;
     addRecentSearch(globalSearchQuery);
-    selectRoom(room.roomId, ev.topicId);
+    openRoomAtEvent(room.roomId, ev.eventId, ev.topicId);
     setGlobalSearchQuery('');
     setSearchFocused(false);
-    window.setTimeout(() => jumpToEvent(ev.eventId), 80);
   };
 
   const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
