@@ -88,7 +88,7 @@ export function parseBeeperLinkPreviews(
 
 const URL_RE = /https?:\/\/[^\s<>()]+/gi;
 const MATRIX_URI_RE = /\bmatrix:(r|roomid|u)\/([^\s<>()?]+)(?:\?[^\s<>()]*)?/i;
-const BARE_ROOM_ALIAS_RE = /(?:^|[\s(\[{—–-])(#[A-Za-z0-9._=/-]+:[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?::\d{2,5})?)/;
+const BARE_ROOM_ALIAS_RE = /(?:^|[\s([{—–-])(#[A-Za-z0-9._=/-]+:[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?::\d{2,5})?)/;
 
 /**
  * Extracts a single client-side rich embed from URLs or Matrix room aliases inside message text

@@ -1,0 +1,42 @@
+name: CI
+
+# Runs for pull requests into main and again for every push to main, so the same checks gate a
+# merge and then stay green on the branch that was merged into.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# A new push to the same branch or pull request replaces the run it makes obsolete
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Lint, test and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install exactly the locked dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+      # `tsc -b` type-checks everything under src, tests included, before Vite bundles
+      - name: Type-check and build
+        run: npm run build

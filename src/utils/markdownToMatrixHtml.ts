@@ -186,6 +186,7 @@ export function compileTelegramMarkdownToMatrixHtml(
     }
 
     // Restore inline stashed links
+    // eslint-disable-next-line no-control-regex -- \u0001 is the sentinel around each stashed link
     s = s.replace(/\u0001IL(\d+)\u0001/g, (_m, i: string) => localStashed[Number(i)] ?? '');
     return s;
   };
@@ -252,7 +253,9 @@ export function compileTelegramMarkdownToMatrixHtml(
     const cur = outBlocks[idx];
     if (idx > 0) {
       const prev = outBlocks[idx - 1];
+      // eslint-disable-next-line no-control-regex -- \u0000 is the sentinel around each code placeholder
       const prevIsBlock = /^<(blockquote|ul|ol)/.test(prev) || /^\u0000PH\d+\u0000$/.test(prev);
+      // eslint-disable-next-line no-control-regex -- same code-placeholder sentinel
       const curIsBlock = /^<(blockquote|ul|ol)/.test(cur) || /^\u0000PH\d+\u0000$/.test(cur);
       if (!prevIsBlock && !curIsBlock) {
         html += '<br>';
@@ -262,6 +265,7 @@ export function compileTelegramMarkdownToMatrixHtml(
   }
 
   // Restore code placeholders
+  // eslint-disable-next-line no-control-regex -- \u0000 is the sentinel around each code placeholder
   html = html.replace(/\u0000PH(\d+)\u0000/g, (_m, idx: string) => placeholders[Number(idx)] ?? '');
 
   if (!hasFormatting) {

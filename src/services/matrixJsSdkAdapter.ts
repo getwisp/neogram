@@ -4519,7 +4519,7 @@ export class MatrixJsSdkAdapter implements MatrixClientAdapter {
         const headers = { Authorization: `Bearer ${this.session.accessToken}` };
 
         let roomId = clean;
-        let canonicalAlias: string | undefined = clean.startsWith('#') ? clean : undefined;
+        const canonicalAlias: string | undefined = clean.startsWith('#') ? clean : undefined;
         let viaServers: string[] = [];
 
         if (clean.startsWith('#')) {

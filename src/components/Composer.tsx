@@ -112,7 +112,7 @@ const SLASH_COMMANDS: SlashCommandDef[] = [
   { name: 'leave', usage: '/leave', description: 'Leave this room', needsArg: false },
 ];
 
-const MENTION_TRIGGER_RE = /(?:^|[\s(\[{—–-])(@([a-z0-9._-]{0,32}))$/i;
+const MENTION_TRIGGER_RE = /(?:^|[\s([{—–-])(@([a-z0-9._-]{0,32}))$/i;
 
 function detectMentionQuery(
   text: string,
@@ -340,7 +340,7 @@ export function Composer({ room, events }: ComposerProps) {
   // Pre-warm the lazy Emojibase chunk as soon as the user starts typing `:…` at a word boundary
   const prewarmEmojiCatalog =
     Boolean(emojiShortcodeTrigger) ||
-    /(?:^|[\s(\[{—–-]):[a-z0-9_+-]{0,32}:?$/i.test(text.slice(0, cursorPos));
+    /(?:^|[\s([{—–-]):[a-z0-9_+-]{0,32}:?$/i.test(text.slice(0, cursorPos));
   const emojiCatalogReady = useEmojiCatalogReady(prewarmEmojiCatalog);
 
   const activeShortcodeKey = emojiShortcodeTrigger

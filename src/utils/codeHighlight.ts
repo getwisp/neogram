@@ -130,7 +130,7 @@ export function tokenizeCode(code: string, language?: string): CodeToken[] {
     }
 
     // Hash comment # ... (not CSS hex color like #fff)
-    if (hashComment && ch === '#' && (i === 0 || /[\s,;(\[{]/.test(code[i - 1]))) {
+    if (hashComment && ch === '#' && (i === 0 || /[\s,;([{]/.test(code[i - 1]))) {
       const nl = code.indexOf('\n', i + 1);
       const stop = nl >= 0 ? nl : len;
       pushToken(tokens, 'comment', code.slice(i, stop));

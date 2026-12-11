@@ -296,7 +296,7 @@ export function detectBridgedAccount(params: {
 
   // 4. Check display name suffix tags common to Matrix bridges: "Name (Telegram)", "Name [IRC]", etc.
   if (displayName) {
-    const tagMatch = /(?:\(([^()]{2,20})\)|\[([^\[\]]{2,20})\])\s*$/.exec(displayName.trim());
+    const tagMatch = /(?:\(([^()]{2,20})\)|\[([^[\]]{2,20})\])\s*$/.exec(displayName.trim());
     const rawTag = (tagMatch?.[1] ?? tagMatch?.[2] ?? '').trim().toLowerCase();
     if (rawTag) {
       for (const proto of KNOWN_PROTOCOLS) {
