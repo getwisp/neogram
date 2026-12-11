@@ -1,8 +1,9 @@
-import { lazy, Suspense, useEffect, useMemo, useState, type DragEvent } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState, type DragEvent, type ReactNode } from 'react';
 import { ArrowLeft, MessageCircle, Upload } from 'lucide-react';
 import { useChatStore } from './store/useChatStore';
 import { readAudioDuration, readImageDimensions, readVideoMetadata } from './services/matrixMedia';
 import { getLastEventPreview } from './utils/format';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { FolderRail } from './components/FolderRail';
 import { ChatList } from './components/ChatList';
 import { ChatHeader } from './components/ChatHeader';
@@ -41,6 +42,65 @@ const EditSpaceModal = lazy(() => import('./components/EditSpaceModal').then((m)
 const KnockRoomModal = lazy(() => import('./components/KnockRoomModal').then((m) => ({ default: m.KnockRoomModal })));
 const JoinRequestsModal = lazy(() => import('./components/JoinRequestsModal').then((m) => ({ default: m.JoinRequestsModal })));
 const UpgradeRoomModal = lazy(() => import('./components/UpgradeRoomModal').then((m) => ({ default: m.UpgradeRoomModal })));
+const JoinRoomModal = lazy(() => import('./components/JoinRoomModal').then((m) => ({ default: m.JoinRoomModal })));
+
+/** One dialog that fails to render must not take the chat or the other dialogs down with it */
+function DialogGuard({ children }: { children: ReactNode }) {
+  const showToast = useChatStore((s) => s.showToast);
+  return (
+    <ErrorBoundary fallback={null} onError={() => showToast("This window couldn't be opened")}>
+      {children}
+    </ErrorBoundary>
+  );
+}
+
+const panelToastAt = new Map<string, number>();
+
+/**
+ * Same idea for a part of the chat pane (the header, the banners, the message input). It retries
+ * whenever its inputs change, so a pane recovers on its own once the offending data is gone.
+ */
+function PanelGuard({
+  label,
+  resetKeys,
+  fallback = null,
+  children,
+}: {
+  label: string;
+  resetKeys: readonly unknown[];
+  fallback?: ReactNode;
+  children: ReactNode;
+}) {
+  const showToast = useChatStore((s) => s.showToast);
+  return (
+    <ErrorBoundary
+      fallback={fallback}
+      resetKeys={resetKeys}
+      onError={() => {
+        // A persistently broken pane is retried on every update: say so once in a while, not each time
+        const now = Date.now();
+        if (now - (panelToastAt.get(label) ?? 0) < 5_000) return;
+        panelToastAt.set(label, now);
+        showToast(`${label} couldn't be displayed`);
+      }}
+    >
+      {children}
+    </ErrorBoundary>
+  );
+}
+
+/** Inline fallback for a conversation whose rendering threw */
+function ConversationError({ error, retry }: { error: Error; retry: () => void }) {
+  return (
+    <div className="conversation-error" role="alert">
+      <p>Neogram couldn't display this conversation.</p>
+      <pre className="app-crash-detail">{error.message}</pre>
+      <button type="button" className="pill-action-btn" onClick={retry}>
+        Try again
+      </button>
+    </div>
+  );
+}
 
 export function App() {
   const rooms = useChatStore((s) => s.rooms);
@@ -73,6 +133,7 @@ export function App() {
   const knockTarget = useChatStore((s) => s.knockTarget);
   const joinRequestRoomId = useChatStore((s) => s.joinRequestRoomId);
   const upgradeTargetId = useChatStore((s) => s.upgradeTargetId);
+  const roomLinkTarget = useChatStore((s) => s.roomLinkTarget);
 
   useNotifications();
 
@@ -91,6 +152,7 @@ export function App() {
   const setVideoNoteRecorderOpen = useChatStore((s) => s.setVideoNoteRecorderOpen);
   const setShortcutsOpen = useChatStore((s) => s.setShortcutsOpen);
   const setAddToSpaceTarget = useChatStore((s) => s.setAddToSpaceTarget);
+  const setRoomLinkTarget = useChatStore((s) => s.setRoomLinkTarget);
   const setSession = useChatStore((s) => s.setSession);
   const stageAttachments = useChatStore((s) => s.stageAttachments);
   const clearPendingAttachments = useChatStore((s) => s.clearPendingAttachments);
@@ -198,12 +260,13 @@ export function App() {
         setVideoNoteRecorderOpen(false);
         setShortcutsOpen(false);
         setAddToSpaceTarget(null);
+        setRoomLinkTarget(null);
         clearPendingAttachments();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [clearSelection, focusGlobalSearch, openThread, setInChatSearchOpen, setLeftDrawerOpen, setNewChatOpen, setAppearanceOpen, setLoginModalOpen, setSecurityModalOpen, setInspectingPack, closeTelegramImport, closeUserProfile, setVideoNoteRecorderOpen, setShortcutsOpen, setAddToSpaceTarget, clearPendingAttachments]);
+  }, [clearSelection, focusGlobalSearch, openThread, setInChatSearchOpen, setLeftDrawerOpen, setNewChatOpen, setAppearanceOpen, setLoginModalOpen, setSecurityModalOpen, setInspectingPack, closeTelegramImport, closeUserProfile, setVideoNoteRecorderOpen, setShortcutsOpen, setAddToSpaceTarget, setRoomLinkTarget, clearPendingAttachments]);
 
   const handleDragOver = (e: DragEvent<HTMLElement>) => {
     if (!activeRoom || activeRoom.readOnly || activeRoom.tombstone) return;
@@ -299,47 +362,58 @@ export function App() {
         )}
         {activeRoom ? (
           <>
-            <ChatHeader room={activeRoom} />
+            <PanelGuard label="The chat header" resetKeys={[activeRoom]}>
+              <ChatHeader room={activeRoom} />
+            </PanelGuard>
             {activeThreadRootId ? (
-              <div className="thread-focus-bar" role="region" aria-label="Thread replies">
-                <button
-                  type="button"
-                  className="icon-btn"
-                  style={{ width: 32, height: 32 }}
-                  onClick={() => openThread(null)}
-                  aria-label="Back to chat"
-                  title="Back to chat (Esc)"
-                >
-                  <ArrowLeft size={18} />
-                </button>
-                <MessageCircle size={16} color="var(--accent)" style={{ flexShrink: 0 }} />
-                <div className="thread-focus-meta">
-                  <div className="thread-focus-title">
-                    Replies{' '}
-                    <span className="thread-focus-count">({activeThreadReplies.length})</span>
-                  </div>
-                  {activeThreadRoot && (
-                    <div className="thread-focus-snippet">
-                      {getLastEventPreview(activeThreadRoot)}
+              <PanelGuard label="The thread bar" resetKeys={[activeRoom, activeThreadRootId]}>
+                <div className="thread-focus-bar" role="region" aria-label="Thread replies">
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    style={{ width: 32, height: 32 }}
+                    onClick={() => openThread(null)}
+                    aria-label="Back to chat"
+                    title="Back to chat (Esc)"
+                  >
+                    <ArrowLeft size={18} />
+                  </button>
+                  <MessageCircle size={16} color="var(--accent)" style={{ flexShrink: 0 }} />
+                  <div className="thread-focus-meta">
+                    <div className="thread-focus-title">
+                      Replies{' '}
+                      <span className="thread-focus-count">({activeThreadReplies.length})</span>
                     </div>
-                  )}
+                    {activeThreadRoot && (
+                      <div className="thread-focus-snippet">
+                        {getLastEventPreview(activeThreadRoot)}
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
+              </PanelGuard>
             ) : (
-              <>
+              <PanelGuard label="The chat banners" resetKeys={[activeRoom, allRoomEvents]}>
                 <JoinRequestsBar room={activeRoom} />
                 <RoomUpgradedBanner room={activeRoom} />
                 <LiveLocationBanner room={activeRoom} events={allRoomEvents} />
                 <PinnedBanner room={activeRoom} events={allRoomEvents} />
                 <TopicTabs room={activeRoom} allRoomEvents={allRoomEvents} />
-              </>
+              </PanelGuard>
             )}
-            <MessageList
-              room={activeRoom}
-              events={visibleEvents}
-              allRoomEvents={allRoomEvents}
-            />
-            <Composer room={activeRoom} events={visibleEvents} />
+            <ErrorBoundary
+              fallback={(error, retry) => <ConversationError error={error} retry={retry} />}
+              resetKeys={[activeRoom.roomId, visibleEvents]}
+            >
+              <MessageList
+                room={activeRoom}
+                events={visibleEvents}
+                allRoomEvents={allRoomEvents}
+              />
+            </ErrorBoundary>
+            <PanelGuard label="The message input" resetKeys={[activeRoom.roomId, visibleEvents]}>
+              <Composer room={activeRoom} events={visibleEvents} />
+            </PanelGuard>
           </>
         ) : (
           <div className="service-notice" style={{ margin: 'auto' }}>
@@ -349,26 +423,111 @@ export function App() {
       </main>
 
       <Suspense fallback={null}>
-        {activeRoom && infoDrawerOpen && <InfoDrawer room={activeRoom} events={allRoomEvents} />}
-        {leftDrawerOpen && <LeftDrawer />}
-        {lightbox && <Lightbox />}
-        {previewingFile && <DocumentPreviewModal />}
-        {newChatOpen && <NewChatModal />}
-        {appearanceOpen && <AppearanceModal />}
-        {loginModalOpen && <LoginModal />}
-        {securityModalOpen && <SecurityModal />}
-        {pendingAttachmentsCount > 0 && <AttachmentConfirmModal />}
-        {inspectingPack && <StickerPackModal />}
-        {telegramImportOpen && <TelegramStickerImportModal />}
-        {viewingUserId && <UserProfileModal />}
-        {videoNoteRecorderOpen && <VideoNoteRecorderModal />}
-        {shortcutsOpen && <ShortcutsModal />}
-        {pendingDelete && <DeleteConfirmModal />}
-        {pendingForward && <ForwardModal />}
-        {addToSpaceTarget && <EditSpaceModal />}
-        {knockTarget && <KnockRoomModal />}
-        {joinRequestRoomId && <JoinRequestsModal />}
-        {upgradeTargetId && <UpgradeRoomModal />}
+        {activeRoom && infoDrawerOpen && (
+          <DialogGuard>
+            <InfoDrawer room={activeRoom} events={allRoomEvents} />
+          </DialogGuard>
+        )}
+        {leftDrawerOpen && (
+          <DialogGuard>
+            <LeftDrawer />
+          </DialogGuard>
+        )}
+        {lightbox && (
+          <DialogGuard>
+            <Lightbox />
+          </DialogGuard>
+        )}
+        {previewingFile && (
+          <DialogGuard>
+            <DocumentPreviewModal />
+          </DialogGuard>
+        )}
+        {newChatOpen && (
+          <DialogGuard>
+            <NewChatModal />
+          </DialogGuard>
+        )}
+        {appearanceOpen && (
+          <DialogGuard>
+            <AppearanceModal />
+          </DialogGuard>
+        )}
+        {loginModalOpen && (
+          <DialogGuard>
+            <LoginModal />
+          </DialogGuard>
+        )}
+        {securityModalOpen && (
+          <DialogGuard>
+            <SecurityModal />
+          </DialogGuard>
+        )}
+        {pendingAttachmentsCount > 0 && (
+          <DialogGuard>
+            <AttachmentConfirmModal />
+          </DialogGuard>
+        )}
+        {inspectingPack && (
+          <DialogGuard>
+            <StickerPackModal />
+          </DialogGuard>
+        )}
+        {telegramImportOpen && (
+          <DialogGuard>
+            <TelegramStickerImportModal />
+          </DialogGuard>
+        )}
+        {viewingUserId && (
+          <DialogGuard>
+            <UserProfileModal />
+          </DialogGuard>
+        )}
+        {videoNoteRecorderOpen && (
+          <DialogGuard>
+            <VideoNoteRecorderModal />
+          </DialogGuard>
+        )}
+        {shortcutsOpen && (
+          <DialogGuard>
+            <ShortcutsModal />
+          </DialogGuard>
+        )}
+        {pendingDelete && (
+          <DialogGuard>
+            <DeleteConfirmModal />
+          </DialogGuard>
+        )}
+        {pendingForward && (
+          <DialogGuard>
+            <ForwardModal />
+          </DialogGuard>
+        )}
+        {addToSpaceTarget && (
+          <DialogGuard>
+            <EditSpaceModal />
+          </DialogGuard>
+        )}
+        {knockTarget && (
+          <DialogGuard>
+            <KnockRoomModal />
+          </DialogGuard>
+        )}
+        {joinRequestRoomId && (
+          <DialogGuard>
+            <JoinRequestsModal />
+          </DialogGuard>
+        )}
+        {upgradeTargetId && (
+          <DialogGuard>
+            <UpgradeRoomModal />
+          </DialogGuard>
+        )}
+        {roomLinkTarget && (
+          <DialogGuard>
+            <JoinRoomModal />
+          </DialogGuard>
+        )}
       </Suspense>
       <ContextMenu />
 

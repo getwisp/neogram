@@ -4,6 +4,7 @@ import type { MatrixUser, UserId } from '../types/matrix';
 import { tokenizeCode } from '../utils/codeHighlight';
 import { splitHighlightSegments } from '../utils/searchEngine';
 import { MatrixStickerImage } from './MatrixStickerImage';
+import { MatrixRoomPill } from './MatrixRoomPill';
 
 interface RichMessageBodyProps {
   body: string;
@@ -619,6 +620,9 @@ export function RichMessageBody({
                   {formattedLabel}
                 </button>
               );
+            }
+            if (mxTarget.kind === 'room') {
+              return <MatrixRoomPill key={path} href={safeHref} label={label} />;
             }
             return (
               <a

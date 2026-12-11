@@ -360,6 +360,14 @@ interface ChatState {
     avatarMxcUrl?: string;
     viaServers: string[];
   } | null;
+  /** Room link the user is about to join, waiting for confirmation */
+  roomLinkTarget: {
+    roomIdOrAlias: string;
+    eventId?: EventId;
+    viaServers: string[];
+  } | null;
+  /** A jump to one message is still on its way into a freshly opened room */
+  pendingRoomJump: { roomId: RoomId; eventId: EventId } | null;
   /** Room whose pending knocks are being reviewed */
   joinRequestRoomId: RoomId | null;
   /** Room being upgraded (picks the new room version) */
@@ -435,6 +443,11 @@ interface ChatState {
     target: { roomId: RoomId; name: string; avatarColor: number; avatarMxcUrl?: string; viaServers: string[] } | null,
   ) => void;
   knockRoom: (roomIdOrAlias: string, opts?: { reason?: string; viaServers?: string[] }) => Promise<void>;
+  setRoomLinkTarget: (
+    target: { roomIdOrAlias: string; eventId?: EventId; viaServers: string[] } | null,
+  ) => void;
+  /** Opens a room and scrolls to one of its messages; read receipts wait until the jump lands */
+  openRoomAtEvent: (roomId: RoomId, eventId: EventId, topicId?: string) => void;
   /** Retracts the user's own knock (a leave) */
   cancelKnock: (roomId: RoomId) => Promise<void>;
   /** Lets someone who knocked in by inviting them */
@@ -576,7 +589,7 @@ interface ChatState {
   createRoom: (input: CreateRoomInput) => Promise<void>;
   acceptInvite: (roomId: RoomId) => Promise<void>;
   declineInvite: (roomId: RoomId) => Promise<void>;
-  joinRoom: (roomIdOrAlias: string, viaServers?: string[]) => Promise<void>;
+  joinRoom: (roomIdOrAlias: string, viaServers?: string[], eventId?: EventId) => Promise<void>;
   leaveRoom: (roomId: RoomId) => Promise<void>;
   inviteUser: (roomId: RoomId, userId: UserId) => Promise<void>;
   kickUser: (roomId: RoomId, userId: UserId, reason?: string) => Promise<void>;
@@ -843,7 +856,9 @@ export const useChatStore = create<ChatState>((set, get) => {
     activeTopicByRoom: {},
     activeSavedTag: null,
     showArchived: false,
-    mobileView: 'chat',
+    // Phones and narrow windows open on the chat list, as Telegram does; wider layouts resume in a chat.
+    // 780px is the breakpoint where the stylesheet switches to the single-pane layout.
+    mobileView: window.matchMedia('(max-width: 780px)').matches ? 'list' : 'chat',
 
     leftDrawerOpen: false,
     infoDrawerOpen: false,
@@ -852,6 +867,8 @@ export const useChatStore = create<ChatState>((set, get) => {
     newChatMode: null,
     addToSpaceTarget: null,
     knockTarget: null,
+    roomLinkTarget: null,
+    pendingRoomJump: null,
     joinRequestRoomId: null,
     upgradeTargetId: null,
     roomVersions: null,
@@ -1014,6 +1031,15 @@ export const useChatStore = create<ChatState>((set, get) => {
 
     setKnockTarget: (knockTarget) => set({ knockTarget }),
 
+    setRoomLinkTarget: (roomLinkTarget) => set({ roomLinkTarget }),
+
+    openRoomAtEvent: (roomId, eventId, topicId) => {
+      // Hold read receipts until the jump lands, so opening an old message leaves the room unread
+      set({ pendingRoomJump: { roomId, eventId } });
+      get().selectRoom(roomId, topicId);
+      window.setTimeout(() => get().jumpToEvent(eventId), 80);
+    },
+
     knockRoom: async (roomIdOrAlias, opts) => {
       try {
         await activeAdapter.knockRoom?.(roomIdOrAlias, opts);
@@ -1123,7 +1149,7 @@ export const useChatStore = create<ChatState>((set, get) => {
         inChatMatchIndex: 0,
         contextMenu: null,
       });
-      void activeAdapter.markRoomAsRead(roomId);
+      // No read receipt here: MessageList acknowledges the room only once its newest message is on screen
     },
 
     openThread: (rootEventId) =>
@@ -1168,6 +1194,8 @@ export const useChatStore = create<ChatState>((set, get) => {
         newChatSpaceId: null,
         addToSpaceTarget: null,
         knockTarget: null,
+        roomLinkTarget: null,
+        pendingRoomJump: null,
         joinRequestRoomId: null,
         upgradeTargetId: null,
         roomVersions: null,
@@ -1191,6 +1219,8 @@ export const useChatStore = create<ChatState>((set, get) => {
         spaceRoomPreviews: {},
         addToSpaceTarget: null,
         knockTarget: null,
+        roomLinkTarget: null,
+        pendingRoomJump: null,
         joinRequestRoomId: null,
         upgradeTargetId: null,
         roomVersions: null,
@@ -1206,6 +1236,8 @@ export const useChatStore = create<ChatState>((set, get) => {
         spaceRoomPreviews: {},
         addToSpaceTarget: null,
         knockTarget: null,
+        roomLinkTarget: null,
+        pendingRoomJump: null,
         joinRequestRoomId: null,
         upgradeTargetId: null,
         roomVersions: null,
@@ -1395,9 +1427,14 @@ export const useChatStore = create<ChatState>((set, get) => {
       }),
 
     jumpToEvent: (eventId) => {
+      // The room was opened for this message: read receipts may resume once it is in view
+      const clearPendingJump = () => {
+        if (get().pendingRoomJump?.eventId === eventId) set({ pendingRoomJump: null });
+      };
       const highlightDom = (el: Element) => {
         el.scrollIntoView({ behavior: 'smooth', block: 'center' });
         set({ highlightedEventId: eventId });
+        clearPendingJump();
         window.clearTimeout(highlightTimer);
         highlightTimer = window.setTimeout(() => {
           set({ highlightedEventId: null });
@@ -1424,11 +1461,13 @@ export const useChatStore = create<ChatState>((set, get) => {
             }
             if (!hasMore) break;
           }
+          clearPendingJump();
           get().showToast('Message is further back in history — scroll up to load more');
         })();
         return;
       }
 
+      clearPendingJump();
       get().showToast('Original message is earlier in history — tap "Load earlier messages"');
     },
 
@@ -2154,16 +2193,24 @@ export const useChatStore = create<ChatState>((set, get) => {
       }
     },
 
-    joinRoom: async (roomIdOrAlias, viaServers) => {
+    joinRoom: async (roomIdOrAlias, viaServers, eventId) => {
       const roomId = await activeAdapter.joinRoom(roomIdOrAlias, viaServers);
       get().setNewChatOpen(false);
+      // A permalink points at one message: hold read receipts until the jump into the room lands
+      if (eventId) set({ pendingRoomJump: { roomId, eventId } });
       // Spaces have no timeline of their own; joining one opens the folder it became
       if (get().spaces.some((s) => s.roomId === roomId)) {
         get().setActiveFolder(spaceFolderId(roomId));
+        get().showToast('Joined space');
       } else {
         get().selectRoom(roomId);
+        // Name the room rather than echoing the alias or ID that was passed in
+        const name = get().rooms.find((r) => r.roomId === roomId)?.name;
+        get().showToast(name ? `Joined ${name}` : 'Joined room');
       }
-      get().showToast(`Joined ${roomIdOrAlias.trim()}`);
+      if (eventId) {
+        window.setTimeout(() => get().jumpToEvent(eventId), 600);
+      }
     },
 
     leaveRoom: async (roomId) => {

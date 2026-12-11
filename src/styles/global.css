@@ -8030,3 +8030,97 @@ a:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* ==================== RENDER ERROR FALLBACKS ==================== */
+/* Stands in for a single message whose rendering threw */
+.msg-render-error {
+  cursor: default;
+  background: var(--bg-chip);
+  color: var(--text-secondary);
+}
+/* Full-screen fallback for an exception that escaped every smaller boundary */
+.app-crash-screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--canvas-bg);
+  z-index: 100;
+}
+.app-crash-card {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 28px 24px 24px;
+  text-align: center;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-popover);
+}
+.app-crash-icon {
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+.app-crash-card h1 {
+  margin: 4px 0 0;
+  font-size: 20px;
+  color: var(--text-primary);
+}
+.app-crash-card p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.app-crash-detail {
+  width: 100%;
+  margin: 4px 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 120px;
+  overflow: auto;
+}
+.app-crash-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+.app-crash-actions .pill-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+/* Inline fallback for a conversation whose rendering threw */
+.conversation-error {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+.conversation-error p {
+  margin: 0;
+}
