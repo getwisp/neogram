@@ -38,6 +38,7 @@ import {
   isValidFont,
   isValidTheme,
 } from '../config/appearance';
+import { DEMO_ONLY } from '../config/hosting';
 import type { MatrixClientAdapter, MatrixSnapshot, SyncState } from '../services/matrixAdapter';
 import {
   clearMatrixSession,
@@ -613,7 +614,8 @@ interface ChatState {
 }
 
 const initialAppearance = loadInitialAppearance();
-const initialSession = loadMatrixSession();
+// A session left behind by a full build on the same origin must not bring the live adapter up
+const initialSession = DEMO_ONLY ? null : loadMatrixSession();
 applyAppearanceToDom(initialAppearance);
 
 /** A space's room list is re-fetched when its folder is reopened after this long */
@@ -778,6 +780,7 @@ export const useChatStore = create<ChatState>((set, get) => {
   };
 
   const mountLiveAdapter = async (session: MatrixSession) => {
+    if (DEMO_ONLY) return;
     const seq = ++adapterMountSeq;
     const { MatrixJsSdkAdapter } = await import('../services/matrixJsSdkAdapter');
     if (seq !== adapterMountSeq) return;

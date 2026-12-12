@@ -11,6 +11,8 @@ const telegramProxy = {
 };
 
 export default defineConfig({
+  // Relative, so one build works under getwisp.github.io/neogram/ and at the root of a custom domain
+  base: './',
   plugins: [react()],
   server: {
     proxy: telegramProxy,
@@ -20,6 +22,9 @@ export default defineConfig({
   },
   build: {
     target: 'esnext',
+    // VITE_DEMO_ONLY=true (see src/config/hosting.ts) leaves out sign-in, so nothing loads the
+    // Matrix SDK and its 7.8 MB crypto module is not bundled
+    rollupOptions: process.env.VITE_DEMO_ONLY === 'true' ? { external: ['@matrix-org/matrix-sdk-crypto-wasm'] } : {},
   },
   optimizeDeps: {
     exclude: ['@matrix-org/matrix-sdk-crypto-wasm'],

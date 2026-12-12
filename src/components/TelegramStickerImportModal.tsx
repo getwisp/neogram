@@ -12,6 +12,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
+import { DEMO_ONLY } from '../config/hosting';
 import { useChatStore } from '../store/useChatStore';
 import type { ImportStickerDraftItem } from '../types/matrix';
 import {
@@ -29,6 +30,9 @@ const LottieStickerPlayer = lazy(() =>
 
 type ImportSourceTab = 'telegram' | 'files';
 
+// Fetching from Telegram needs the /_tg-api proxy, which only exists in the dev server
+const defaultTab: ImportSourceTab = DEMO_ONLY ? 'files' : 'telegram';
+
 export function TelegramStickerImportModal() {
   const open = useChatStore((s) => s.telegramImportOpen);
   const initialInput = useChatStore((s) => s.telegramImportInitialInput);
@@ -36,7 +40,7 @@ export function TelegramStickerImportModal() {
   const adapterMode = useChatStore((s) => s.adapterMode);
   const saveImagePack = useChatStore((s) => s.saveImagePack);
 
-  const [tab, setTab] = useState<ImportSourceTab>('telegram');
+  const [tab, setTab] = useState<ImportSourceTab>(defaultTab);
   const [linkInput, setLinkInput] = useState('');
   const [botToken, setBotToken] = useState(() => loadTelegramBotToken());
   const [showTokenEditor, setShowTokenEditor] = useState(() => !loadTelegramBotToken());
@@ -88,7 +92,7 @@ export function TelegramStickerImportModal() {
     const saved = loadTelegramBotToken();
     setBotToken(saved);
     setShowTokenEditor(!saved);
-    setTab('telegram');
+    setTab(defaultTab);
     setError(null);
     if (initialInput) {
       setLinkInput(initialInput);
@@ -274,7 +278,7 @@ export function TelegramStickerImportModal() {
       onClick={() => !saving && closeModal()}
       role="dialog"
       aria-modal="true"
-      aria-label="Import Telegram Sticker Pack"
+      aria-label={DEMO_ONLY ? 'Import Sticker Pack' : 'Import Telegram Sticker Pack'}
     >
       <div
         className="modal-card tg-import-modal"
@@ -286,7 +290,9 @@ export function TelegramStickerImportModal() {
             <div>
               <div>Import Sticker Pack</div>
               <div style={{ fontSize: 12, fontWeight: 400, color: 'var(--text-secondary)' }}>
-                Bring your Telegram stickers to Matrix (MSC2545)
+                {DEMO_ONLY
+                  ? 'Make a Matrix sticker pack from your own images (MSC2545)'
+                  : 'Bring your Telegram stickers to Matrix (MSC2545)'}
               </div>
             </div>
           </div>
@@ -303,19 +309,21 @@ export function TelegramStickerImportModal() {
 
         {/* Source mode switch */}
         <div className="tg-import-tabs" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'telegram'}
-            className={`tg-import-tab ${tab === 'telegram' ? 'active' : ''}`}
-            onClick={() => {
-              setTab('telegram');
-              setError(null);
-            }}
-            disabled={busy || saving}
-          >
-            <Link2 size={14} /> Telegram Pack Link
-          </button>
+          {!DEMO_ONLY && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'telegram'}
+              className={`tg-import-tab ${tab === 'telegram' ? 'active' : ''}`}
+              onClick={() => {
+                setTab('telegram');
+                setError(null);
+              }}
+              disabled={busy || saving}
+            >
+              <Link2 size={14} /> Telegram Pack Link
+            </button>
+          )}
           <button
             type="button"
             role="tab"
@@ -621,7 +629,8 @@ export function TelegramStickerImportModal() {
                 <HardDrive size={15} color="var(--accent)" style={{ flexShrink: 0 }} />
                 <span>
                   Demo Mode saves imported packs locally in IndexedDB so they persist across
-                  reloads. Sign into a Matrix homeserver to sync them across devices.
+                  reloads.
+                  {!DEMO_ONLY && ' Sign into a Matrix homeserver to sync them across devices.'}
                 </span>
               </>
             )}

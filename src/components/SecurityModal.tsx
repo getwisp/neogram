@@ -14,6 +14,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
+import { DEMO_ONLY } from '../config/hosting';
 import { useChatStore } from '../store/useChatStore';
 
 type SecurityTab = 'overview' | 'recovery' | 'devices';
@@ -286,15 +287,17 @@ export function SecurityModal() {
               >
                 Overview
               </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === 'recovery'}
-                className={`search-tab ${tab === 'recovery' ? 'active' : ''}`}
-                onClick={() => setTab('recovery')}
-              >
-                Recovery Key (4S)
-              </button>
+              {!DEMO_ONLY && (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === 'recovery'}
+                  className={`search-tab ${tab === 'recovery' ? 'active' : ''}`}
+                  onClick={() => setTab('recovery')}
+                >
+                  Recovery Key (4S)
+                </button>
+              )}
               <button
                 type="button"
                 role="tab"
@@ -364,7 +367,13 @@ export function SecurityModal() {
                     </div>
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: DEMO_ONLY ? '1fr' : '1fr 1fr',
+                      gap: 8,
+                    }}
+                  >
                     <button
                       type="button"
                       className="pill-action-btn primary"
@@ -378,14 +387,16 @@ export function SecurityModal() {
                     >
                       <Sparkles size={15} /> Verify with Emojis
                     </button>
-                    <button
-                      type="button"
-                      className="pill-action-btn"
-                      style={{ justifyContent: 'center', padding: '10px 12px' }}
-                      onClick={() => setTab('recovery')}
-                    >
-                      <KeyRound size={15} /> Use Recovery Key
-                    </button>
+                    {!DEMO_ONLY && (
+                      <button
+                        type="button"
+                        className="pill-action-btn"
+                        style={{ justifyContent: 'center', padding: '10px 12px' }}
+                        onClick={() => setTab('recovery')}
+                      >
+                        <KeyRound size={15} /> Use Recovery Key
+                      </button>
+                    )}
                   </div>
                 </>
               )}

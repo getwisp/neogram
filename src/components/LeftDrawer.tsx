@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { getFontMeta, getThemeMeta } from '../config/appearance';
+import { DEMO_ONLY } from '../config/hosting';
 import {
   getBrowserNotificationPermission,
   playNotificationChime,
@@ -239,17 +240,24 @@ export function LeftDrawer() {
               </div>
             )}
           </div>
-          <button
-            type="button"
-            className={`demo-pill ${session ? 'connected' : ''}`}
-            onClick={() => {
-              setLoginModalOpen(true);
-              setOpen(false);
-            }}
-          >
-            <Server size={13} />
-            {session ? `Signed in · ${session.serverName}` : 'Demo Mode · Sign in to Matrix'}
-          </button>
+          {DEMO_ONLY ? (
+            <div className="demo-pill">
+              <Server size={13} />
+              Demo Mode
+            </div>
+          ) : (
+            <button
+              type="button"
+              className={`demo-pill ${session ? 'connected' : ''}`}
+              onClick={() => {
+                setLoginModalOpen(true);
+                setOpen(false);
+              }}
+            >
+              <Server size={13} />
+              {session ? `Signed in · ${session.serverName}` : 'Demo Mode · Sign in to Matrix'}
+            </button>
+          )}
         </div>
 
         <div style={{ padding: '8px 10px', flex: 1, overflowY: 'auto' }}>
@@ -336,22 +344,24 @@ export function LeftDrawer() {
             Keyboard Shortcuts
           </button>
 
-          <button
-            type="button"
-            className="menu-item-btn"
-            onClick={() => {
-              setLoginModalOpen(true);
-              setOpen(false);
-            }}
-          >
-            <Server size={18} color="var(--accent)" />
-            <div style={{ flex: 1 }}>
-              <div>{session ? 'Matrix Session' : 'Sign in to Matrix'}</div>
-              <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                {session ? `${session.serverName} · ${session.deviceId}` : 'Homeserver discovery & login'}
+          {!DEMO_ONLY && (
+            <button
+              type="button"
+              className="menu-item-btn"
+              onClick={() => {
+                setLoginModalOpen(true);
+                setOpen(false);
+              }}
+            >
+              <Server size={18} color="var(--accent)" />
+              <div style={{ flex: 1 }}>
+                <div>{session ? 'Matrix Session' : 'Sign in to Matrix'}</div>
+                <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                  {session ? `${session.serverName} · ${session.deviceId}` : 'Homeserver discovery & login'}
+                </div>
               </div>
-            </div>
-          </button>
+            </button>
+          )}
 
           <button
             type="button"
@@ -367,6 +377,8 @@ export function LeftDrawer() {
               <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
                 {security.deviceVerified
                   ? 'Verified · 4S Key Backup active'
+                  : DEMO_ONLY
+                  ? 'Verify with Emojis'
                   : 'Verify with Emojis or Recovery Key'}
               </div>
             </div>
