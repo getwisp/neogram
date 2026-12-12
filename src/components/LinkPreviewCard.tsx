@@ -10,6 +10,7 @@ import {
   UserRound,
   Users,
 } from 'lucide-react';
+import { DEMO_ONLY } from '../config/hosting';
 import { useMatrixMedia } from '../hooks/useMatrixMedia';
 import { useChatStore } from '../store/useChatStore';
 import type {
@@ -249,7 +250,7 @@ export function LinkPreviewCard({ body, linkPreviews, roomId }: LinkPreviewCardP
         </div>
       )}
 
-      {smartEmbed?.kind === 'telegram_pack' && (
+      {smartEmbed?.kind === 'telegram_pack' && !DEMO_ONLY && (
         <div className="smart-embed-card">
           <div className="smart-embed-icon tg">
             <Sparkles size={18} />

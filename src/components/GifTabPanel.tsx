@@ -9,6 +9,7 @@ import {
   Settings2,
   X,
 } from 'lucide-react';
+import { DEMO_ONLY } from '../config/hosting';
 import { useChatStore } from '../store/useChatStore';
 import { useMatrixMedia } from '../hooks/useMatrixMedia';
 import {
@@ -125,7 +126,9 @@ export function GifTabPanel({ onSentGif }: GifTabPanelProps) {
   const showToast = useChatStore((s) => s.showToast);
 
   const [query, setQuery] = useState('');
-  const [apiConfig, setApiConfig] = useState<GifApiConfig>(() => loadGifApiConfig());
+  const [apiConfig, setApiConfig] = useState<GifApiConfig>(() =>
+    DEMO_ONLY ? { provider: 'giphy', apiKey: '' } : loadGifApiConfig()
+  );
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [remoteResults, setRemoteResults] = useState<RemoteGifResult[]>([]);
   const [loadingRemote, setLoadingRemote] = useState(false);
@@ -342,15 +345,17 @@ export function GifTabPanel({ onSentGif }: GifTabPanelProps) {
         >
           <Plus size={15} />
         </button>
-        <button
-          type="button"
-          className={`skin-tone-trigger ${settingsOpen ? 'active' : ''}`}
-          onClick={() => setSettingsOpen((v) => !v)}
-          title="Configure Giphy or Tenor GIF search API key"
-          aria-label="GIF search settings"
-        >
-          <Settings2 size={15} />
-        </button>
+        {!DEMO_ONLY && (
+          <button
+            type="button"
+            className={`skin-tone-trigger ${settingsOpen ? 'active' : ''}`}
+            onClick={() => setSettingsOpen((v) => !v)}
+            title="Configure Giphy or Tenor GIF search API key"
+            aria-label="GIF search settings"
+          >
+            <Settings2 size={15} />
+          </button>
+        )}
       </div>
 
       {/* Optional Giphy / Tenor API Key Drawer */}
@@ -531,17 +536,27 @@ export function GifTabPanel({ onSentGif }: GifTabPanelProps) {
             <Film size={26} color="var(--accent)" />
             <div className="gif-empty-title">Your GIF Collection</div>
             <div className="gif-empty-desc">
-              Right-click any GIF in a chat → <strong>Save to GIFs</strong>, tap <strong>+</strong> to send a local GIF/MP4, or add a free Giphy / Tenor key for trending &amp; live search.
+              Right-click any GIF in a chat → <strong>Save to GIFs</strong>
+              {DEMO_ONLY ? (
+                <> or tap <strong>+</strong> to send a local GIF/MP4.</>
+              ) : (
+                <>
+                  , tap <strong>+</strong> to send a local GIF/MP4, or add a free Giphy / Tenor key
+                  for trending &amp; live search.
+                </>
+              )}
             </div>
             <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
-              <button
-                type="button"
-                className="pill-action-btn primary"
-                style={{ fontSize: 12, padding: '5px 11px' }}
-                onClick={() => setSettingsOpen(true)}
-              >
-                <Settings2 size={13} /> Connect Giphy / Tenor
-              </button>
+              {!DEMO_ONLY && (
+                <button
+                  type="button"
+                  className="pill-action-btn primary"
+                  style={{ fontSize: 12, padding: '5px 11px' }}
+                  onClick={() => setSettingsOpen(true)}
+                >
+                  <Settings2 size={13} /> Connect Giphy / Tenor
+                </button>
+              )}
               <button
                 type="button"
                 className="pill-action-btn"

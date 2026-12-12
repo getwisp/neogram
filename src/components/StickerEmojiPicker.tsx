@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Check, Clock, Download, Film, Plus, Search, Smile, Sticker as StickerIcon, X } from 'lucide-react';
+import { DEMO_ONLY } from '../config/hosting';
 import { useChatStore } from '../store/useChatStore';
 import type { MatrixImagePack, MatrixImagePackItem, RoomId } from '../types/matrix';
 import { packKey } from '../services/stickerPacks';
@@ -647,8 +648,8 @@ export function StickerEmojiPicker({
                   onSentSticker();
                   openTelegramImport('');
                 }}
-                title="Import Telegram Sticker Pack"
-                aria-label="Import Telegram Sticker Pack"
+                title={DEMO_ONLY ? 'Import Sticker Pack' : 'Import Telegram Sticker Pack'}
+                aria-label={DEMO_ONLY ? 'Import Sticker Pack' : 'Import Telegram Sticker Pack'}
                 style={{ marginLeft: 'auto' }}
               >
                 <Download size={16} />
@@ -703,9 +704,13 @@ export function StickerEmojiPicker({
                 >
                   <Download size={16} />
                   <div style={{ textAlign: 'left', minWidth: 0 }}>
-                    <div style={{ fontWeight: 700, fontSize: 13 }}>Import from Telegram Link</div>
+                    <div style={{ fontWeight: 700, fontSize: 13 }}>
+                      {DEMO_ONLY ? 'Import Local Images' : 'Import from Telegram Link'}
+                    </div>
                     <div style={{ fontSize: 11.5, opacity: 0.82 }}>
-                      Paste t.me/addstickers/… or drop local .webp/.png files
+                      {DEMO_ONLY
+                        ? 'Drop local .webp / .png files to make a pack'
+                        : 'Paste t.me/addstickers/… or drop local .webp/.png files'}
                     </div>
                   </div>
                 </button>

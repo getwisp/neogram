@@ -46,6 +46,7 @@ import {
   X,
   ArrowUpCircle,
 } from 'lucide-react';
+import { DEMO_ONLY } from '../config/hosting';
 import {
   extractAudioWaveform,
   readAudioDuration,
@@ -2189,7 +2190,7 @@ export function Composer({ room, events }: ComposerProps) {
             </div>
           )}
 
-          {showTgImportPrompt && detectedTgLink && (
+          {!DEMO_ONLY && showTgImportPrompt && detectedTgLink && (
             <div className="tg-paste-banner" role="region" aria-label="Telegram sticker pack detected">
               <span className="tg-paste-icon" aria-hidden="true">
                 <Sparkles size={15} />

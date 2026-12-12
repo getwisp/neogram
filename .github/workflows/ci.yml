@@ -1,7 +1,8 @@
 name: CI
 
 # Runs for pull requests into main and again for every push to main, so the same checks gate a
-# merge and then stay green on the branch that was merged into.
+# merge and then stay green on the branch that was merged into. A push to main also publishes the
+# demo build to GitHub Pages, once those checks have passed.
 on:
   pull_request:
     branches: [main]
@@ -40,3 +41,42 @@ jobs:
       # `tsc -b` type-checks everything under src, tests included, before Vite bundles
       - name: Type-check and build
         run: npm run build
+
+  # Only for a push to main, and only once the checks above have passed, so what goes live is a
+  # commit that linted, passed its tests and built.
+  deploy:
+    name: Publish the demo to GitHub Pages
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install exactly the locked dependencies
+        run: npm ci
+
+      # The project site shares getwisp.github.io with other pages, so the published build is Demo
+      # Mode only (see src/config/hosting.ts)
+      - name: Build the demo
+        run: npm run build
+        env:
+          VITE_DEMO_ONLY: 'true'
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+      - id: deployment
+        uses: actions/deploy-pages@v4

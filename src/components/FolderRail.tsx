@@ -10,6 +10,7 @@ import {
   Users,
 } from 'lucide-react';
 import { getThemeMeta } from '../config/appearance';
+import { DEMO_ONLY } from '../config/hosting';
 import { useChatStore } from '../store/useChatStore';
 import { spaceFolderId, spaceIdOfFolder } from '../types/matrix';
 import type { FolderId, MatrixRoom, MatrixSpace, RoomId } from '../types/matrix';
@@ -170,16 +171,18 @@ export function FolderRail() {
       </nav>
 
       <div className="rail-bottom">
-        <button
-          type="button"
-          className={`rail-item ${session ? 'active' : ''}`}
-          onClick={() => setLoginModalOpen(true)}
-          title={session ? `Signed in: ${session.userId}` : 'Sign in to a Matrix homeserver'}
-          aria-label={session ? 'View Matrix session' : 'Sign in to Matrix'}
-        >
-          <Server size={19} />
-          <span className="rail-item-label">{session ? 'Matrix' : 'Sign In'}</span>
-        </button>
+        {!DEMO_ONLY && (
+          <button
+            type="button"
+            className={`rail-item ${session ? 'active' : ''}`}
+            onClick={() => setLoginModalOpen(true)}
+            title={session ? `Signed in: ${session.userId}` : 'Sign in to a Matrix homeserver'}
+            aria-label={session ? 'View Matrix session' : 'Sign in to Matrix'}
+          >
+            <Server size={19} />
+            <span className="rail-item-label">{session ? 'Matrix' : 'Sign In'}</span>
+          </button>
+        )}
 
         <button
           type="button"
