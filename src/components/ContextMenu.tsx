@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import {
   Archive,
   Bookmark,
@@ -103,6 +103,18 @@ export function ContextMenu() {
       window.removeEventListener('keydown', onKey);
     };
   }, [menu, openContextMenu]);
+
+  // Holding a message opens this menu with the finger still down, and the chat must not scroll away
+  // under it: global.css stops the lists on touch screens while this is set
+  const isOpen = menu !== null;
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+    const root = document.documentElement;
+    root.dataset.contextMenu = 'open';
+    return () => {
+      delete root.dataset.contextMenu;
+    };
+  }, [isOpen]);
 
   const customImageReactions = useMemo(() => {
     if (!reactPickerOpen || !menu) return [];

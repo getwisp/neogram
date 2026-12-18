@@ -2123,6 +2123,20 @@ a:hover {
   -webkit-user-select: text;
   user-select: text;
 }
+/* The chat and the chat list stay put while the menu is open (ContextMenu.tsx), also for the finger
+   that opened it. Taking the scrolling away works for a touch already under way; preventDefault in a
+   listener added by then comes too late on iOS. With a mouse the wheel still scrolls */
+@media (pointer: coarse) {
+  /* Where the scrollbar takes up room, it keeps that room while it is gone, so nothing shifts */
+  .timeline-scroll,
+  .chat-list-scroll {
+    scrollbar-gutter: stable;
+  }
+  :root[data-context-menu] .timeline-scroll,
+  :root[data-context-menu] .chat-list-scroll {
+    overflow: hidden;
+  }
+}
 .context-react-strip {
   display: flex;
   align-items: center;

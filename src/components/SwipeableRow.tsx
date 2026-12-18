@@ -7,6 +7,7 @@ import {
   type ReactNode,
   type TouchEvent,
 } from 'react';
+import { useChatStore } from '../store/useChatStore';
 
 export interface SwipeAction {
   key: string;
@@ -80,6 +81,8 @@ export function SwipeableRow({ leading, trailing, enabled, children }: Swipeable
     const g = gesture.current;
     const touch = e.touches[0];
     if (!g || !touch) return;
+    // Held long enough to open the chat's menu: the finger is no longer swiping the row
+    if (useChatStore.getState().contextMenu) return;
     const dx = touch.clientX - g.x;
     const dy = touch.clientY - g.y;
     if (g.axis === null) {
