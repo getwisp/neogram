@@ -7,6 +7,7 @@ import {
   type ReactNode,
   type TouchEvent,
 } from 'react';
+import { haptic } from '../services/haptics';
 
 export interface SwipeAction {
   key: string;
@@ -15,6 +16,8 @@ export interface SwipeAction {
   /** The button's colour: a CSS colour or variable */
   color: string;
   run: () => void;
+  /** The action takes the chat out of this list (archiving): the row folds away before it runs */
+  removesRow?: boolean;
 }
 
 interface SwipeableRowProps {
@@ -35,6 +38,9 @@ const OPEN_PX = 44;
 /** Released past this share of the row's width, the first action runs at once */
 const FULL_SWIPE_SHARE = 0.55;
 
+/** How long a row takes to fold away, in global.css as well */
+const COLLAPSE_MS = 220;
+
 /** Only one row is open at a time: opening or touching another closes it */
 let closeOpenRow: (() => void) | null = null;
 
@@ -49,6 +55,9 @@ export function SwipeableRow({ leading, trailing, enabled, children }: Swipeable
   const [dragging, setDragging] = useState(false);
   const gesture = useRef<{ x: number; y: number; base: number; axis: 'x' | 'y' | null } | null>(null);
   const suppressClick = useRef(false);
+  /** Past the full-swipe point: letting go now runs the first action. Felt and shown as it changes */
+  const [armed, setArmed] = useState(false);
+  const [collapsing, setCollapsing] = useState(false);
 
   const close = useCallback(() => setOffset(0), []);
   useEffect(
@@ -90,7 +99,30 @@ export function SwipeableRow({ leading, trailing, enabled, children }: Swipeable
         g.axis = 'y';
       }
     }
-    if (g.axis === 'x') setOffset(clamp(g.base + dx));
+    if (g.axis === 'x') {
+      const next = clamp(g.base + dx);
+      setOffset(next);
+      const full = rowWidth() * FULL_SWIPE_SHARE;
+      const nowArmed = (next >= full && !!leading[0]) || (next <= -full && !!trailing[0]);
+      if (nowArmed !== armed) {
+        setArmed(nowArmed);
+        haptic('tick');
+      }
+    }
+  };
+
+  const run = (action: SwipeAction) => {
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!action.removesRow || reduceMotion) {
+      action.run();
+      return;
+    }
+    setCollapsing(true);
+    window.setTimeout(() => {
+      action.run();
+      // The row is usually gone by now; if the chat stays in the list, it comes back
+      setCollapsing(false);
+    }, COLLAPSE_MS);
   };
 
   const onTouchEnd = () => {
@@ -98,6 +130,7 @@ export function SwipeableRow({ leading, trailing, enabled, children }: Swipeable
     gesture.current = null;
     if (!g || g.axis !== 'x') return;
     setDragging(false);
+    setArmed(false);
     // The lift-off of a swipe is not a tap on the row
     suppressClick.current = true;
     window.setTimeout(() => {
@@ -107,10 +140,10 @@ export function SwipeableRow({ leading, trailing, enabled, children }: Swipeable
     const full = rowWidth() * FULL_SWIPE_SHARE;
     if (offset >= full && leading[0]) {
       setOffset(0);
-      leading[0].run();
+      run(leading[0]);
     } else if (offset <= -full && trailing[0]) {
       setOffset(0);
-      trailing[0].run();
+      run(trailing[0]);
     } else if (offset > OPEN_PX && leading.length) {
       setOffset(leading.length * ACTION_WIDTH);
       closeOpenRow = close;
@@ -134,11 +167,11 @@ export function SwipeableRow({ leading, trailing, enabled, children }: Swipeable
   const runAndClose = (action: SwipeAction) => {
     setOffset(0);
     closeOpenRow = null;
-    action.run();
+    run(action);
   };
 
   const renderActions = (actions: SwipeAction[], side: 'leading' | 'trailing') => (
-    <div className={`swipe-actions ${side}`} style={{ width: Math.abs(offset) }} aria-hidden={offset === 0}>
+    <div className={`swipe-actions ${side}${armed ? ' armed' : ''}`} style={{ width: Math.abs(offset) }} aria-hidden={offset === 0}>
       {actions.map((action) => (
         <button
           key={action.key}
@@ -158,7 +191,7 @@ export function SwipeableRow({ leading, trailing, enabled, children }: Swipeable
   return (
     <div
       ref={rootRef}
-      className={`swipe-row ${dragging ? 'dragging' : ''}`}
+      className={`swipe-row${dragging ? ' dragging' : ''}${collapsing ? ' collapsing' : ''}`}
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}

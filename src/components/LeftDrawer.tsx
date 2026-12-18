@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { THEME_CATALOG, getThemeMeta } from '../config/appearance';
 import { DEMO_ONLY } from '../config/hosting';
+import { haptic } from '../services/haptics';
 import { useChatStore } from '../store/useChatStore';
 import type { ThemeMode } from '../types/matrix';
 import { Avatar } from './Avatar';
@@ -81,6 +82,7 @@ export function LeftDrawer() {
   const toggleNightMode = () => {
     rememberTheme(theme);
     setTheme(lastThemeOfKind(!nightMode));
+    haptic('tick');
   };
 
   return (

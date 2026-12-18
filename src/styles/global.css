@@ -396,6 +396,26 @@ a:hover {
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
+  transition: flex-grow 180ms var(--ease-spring);
+}
+/* Swiped past the point where letting go runs it: the first action takes the whole width, as on iOS */
+.swipe-actions.armed .swipe-action:first-child {
+  flex-grow: 12;
+}
+/* Archived away: the row folds up and the rows below move up into its place */
+.swipe-row.collapsing {
+  animation: swipeRowCollapse 220ms ease-in forwards;
+  pointer-events: none;
+}
+@keyframes swipeRowCollapse {
+  from {
+    max-height: 96px;
+    opacity: 1;
+  }
+  to {
+    max-height: 0;
+    opacity: 0;
+  }
 }
 
 /* Archived banner row */
@@ -983,6 +1003,24 @@ a:hover {
   flex-direction: column;
   flex-shrink: 0;
 }
+/* A message that came in while the chat is open rises into place (MessageList.tsx marks it) */
+.timeline-item.msg-enter > * {
+  animation: msgEnter 240ms var(--ease-spring) both;
+  transform-origin: bottom left;
+}
+.timeline-item.msg-enter > .msg-row.outgoing {
+  transform-origin: bottom right;
+}
+@keyframes msgEnter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
 .timeline-spacer {
   flex-shrink: 0;
 }
@@ -1545,6 +1583,21 @@ a:hover {
 }
 .reaction-pill:hover {
   transform: scale(1.06);
+}
+/* The reaction just tapped bounces once */
+.reaction-pill.just-reacted {
+  animation: reactionBounce 360ms var(--ease-spring);
+}
+@keyframes reactionBounce {
+  0% {
+    transform: scale(0.6);
+  }
+  55% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 .reaction-pill.mine {
   background: var(--reaction-active-bg);
@@ -7808,7 +7861,16 @@ html {
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
-  transition: transform 160ms var(--ease-spring);
+  transition: transform 160ms var(--ease-spring), width 160ms var(--ease-spring);
+}
+/* While pressed, the knob stretches toward where it will go, as on iOS */
+.settings-row:active .settings-switch::after,
+.menu-item-btn:active .settings-switch::after {
+  width: 22px;
+}
+.settings-row:active .settings-switch.on::after,
+.menu-item-btn:active .settings-switch.on::after {
+  transform: translateX(12px);
 }
 .settings-switch.on {
   background: var(--accent);
@@ -8760,4 +8822,17 @@ html {
 }
 .conversation-error p {
   margin: 0;
+}
+
+/* "Reduce motion" in the system: the small animations above stay still */
+@media (prefers-reduced-motion: reduce) {
+  .timeline-item.msg-enter > *,
+  .reaction-pill.just-reacted,
+  .swipe-row.collapsing {
+    animation: none;
+  }
+  .swipe-action,
+  .settings-switch::after {
+    transition: none;
+  }
 }

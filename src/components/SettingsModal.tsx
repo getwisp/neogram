@@ -11,6 +11,7 @@ import {
   Server,
   Settings,
   ShieldCheck,
+  Vibrate,
   Volume2,
   X,
 } from 'lucide-react';
@@ -22,6 +23,7 @@ import {
   playNotificationChime,
   requestBrowserNotificationPermission,
 } from '../services/notifications';
+import { canVibrate, haptic } from '../services/haptics';
 import { PHONE_LAYOUT_QUERY, useChatStore } from '../store/useChatStore';
 
 function Switch({ on }: { on: boolean }) {
@@ -43,7 +45,11 @@ function Row({ icon, label, hint, onClick, checked }: RowProps) {
     <button
       type="button"
       className="settings-row"
-      onClick={onClick}
+      onClick={() => {
+        onClick();
+        // Called after the change, so turning Vibration on is felt and turning it off is not
+        if (isSwitch) haptic('tick');
+      }}
       role={isSwitch ? 'switch' : undefined}
       aria-checked={isSwitch ? checked : undefined}
     >
@@ -154,6 +160,15 @@ export function SettingsModal() {
               hint="Write the next message right away"
               checked={chatPrefs.keepKeyboardOpen}
               onClick={() => setChatPrefs({ keepKeyboardOpen: !chatPrefs.keepKeyboardOpen })}
+            />
+          )}
+          {touchScreen && canVibrate() && (
+            <Row
+              icon={<Vibrate size={19} />}
+              label="Vibration"
+              hint="A short tap when holding, sending, reacting or swiping"
+              checked={chatPrefs.vibration}
+              onClick={() => setChatPrefs({ vibration: !chatPrefs.vibration })}
             />
           )}
           <Row

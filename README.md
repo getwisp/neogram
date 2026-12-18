@@ -143,8 +143,8 @@ live mode are two implementations of it.
 - Resetting the encryption identity works with the account password, or with approval on the account
   page (as on matrix.org). Homeservers that want it confirmed through single sign-on instead are not
   supported yet; reset the identity in another client such as Element there.
-- Videos play inside the message with the browser's default controls, and the whole file is downloaded
-  (and decrypted) before playback starts. There is no full-screen video viewer yet.
+- A video is downloaded (and decrypted) as a whole before it plays in the full-screen viewer, which shows
+  how much has arrived. It does not stream yet.
 - In a browser the access token is kept in `localStorage`, which any script on the page could read. The
   Android and iOS apps keep it in the Keychain (iOS) or encrypted with a Keystore key (Android), on that
   device only and outside backups.

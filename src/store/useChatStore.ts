@@ -66,6 +66,7 @@ import {
 } from '../services/notifications';
 import { isKeptAsNotSent, sendErrorReason } from '../services/sendFailure';
 import { loadChatPrefs, saveChatPrefs, type ChatPrefs } from '../services/chatPrefs';
+import { haptic, setHapticsEnabled } from '../services/haptics';
 import { classifyBridgedContact } from '../utils/bridgedAccounts';
 import { revealTimelineEvent } from '../utils/timelineNavigator';
 
@@ -419,6 +420,8 @@ interface ChatState {
   incomingShare: IncomingShare | null;
   notificationPrefs: NotificationPrefs;
   chatPrefs: ChatPrefs;
+  /** The reaction just tapped, for a moment, so its pill can bounce */
+  justReacted: { eventId: EventId; emoji: string } | null;
   contextMenu: ContextMenuState | null;
 
   // Search
@@ -951,6 +954,7 @@ export const useChatStore = create<ChatState>((set, get) => {
     incomingShare: null,
     notificationPrefs: loadNotificationPrefs(),
     chatPrefs: loadChatPrefs(),
+    justReacted: null,
     contextMenu: null,
 
     globalSearchQuery: '',
@@ -1599,6 +1603,7 @@ export const useChatStore = create<ChatState>((set, get) => {
           topicId,
         });
       } catch (err) {
+        haptic('error');
         // The reply went with the message that stays in the chat as not sent; otherwise it stays
         // set, for sending the text again
         if (isKeptAsNotSent(err)) set({ replyToEventId: null, replyQuoteText: null });
@@ -1761,6 +1766,7 @@ export const useChatStore = create<ChatState>((set, get) => {
         });
         set({ replyToEventId: null, replyQuoteText: null });
       } catch (err) {
+        haptic('error');
         // Passed on, so the dialog or recorder that sent it keeps what did not reach the chat
         if (isKeptAsNotSent(err)) set({ replyToEventId: null, replyQuoteText: null });
         throw err;
@@ -1997,6 +2003,7 @@ export const useChatStore = create<ChatState>((set, get) => {
       try {
         await activeAdapter.resendMessage(roomId, eventId);
       } catch (err) {
+        haptic('error');
         get().showToast(`Still not sent: ${sendErrorReason(err)}`);
       }
     },
@@ -2228,10 +2235,18 @@ export const useChatStore = create<ChatState>((set, get) => {
     setChatPrefs: (patch) => {
       const next = { ...get().chatPrefs, ...patch };
       saveChatPrefs(next);
+      setHapticsEnabled(next.vibration);
       set({ chatPrefs: next });
     },
 
     toggleReaction: async (roomId, eventId, emoji) => {
+      haptic('tap');
+      const tapped = { eventId, emoji };
+      set({ justReacted: tapped });
+      // Long enough for the bounce in global.css; then a pill drawn again later does not bounce
+      window.setTimeout(() => {
+        if (get().justReacted === tapped) set({ justReacted: null });
+      }, 800);
       get().recordRecentEmoji(emoji);
       await activeAdapter.toggleReaction(roomId, eventId, emoji);
     },

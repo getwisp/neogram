@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type TouchEvent } from 'react';
+import { haptic } from '../services/haptics';
 
 const HOLD_MS = 450;
 /** A finger that drifts further than this is scrolling, not holding */
@@ -40,7 +41,7 @@ export function useLongPress(onLongPress: (x: number, y: number) => void) {
       timer.current = window.setTimeout(() => {
         timer.current = null;
         fired.current = true;
-        navigator.vibrate?.(10);
+        haptic('press');
         callback.current(x, y);
       }, HOLD_MS);
     },

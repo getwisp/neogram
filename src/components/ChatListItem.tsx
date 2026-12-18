@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react';
+import { useRef, type MouseEvent } from 'react';
 import {
   Archive,
   ArchiveRestore,
@@ -12,6 +12,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { useChatStore } from '../store/useChatStore';
+import { useAnimateOnChange } from '../hooks/useAnimateOnChange';
 import { useLongPress } from '../hooks/useLongPress';
 import type { MatrixRoom, MatrixTimelineEvent } from '../types/matrix';
 import { findDmPeerId } from '../utils/bridgedAccounts';
@@ -69,6 +70,7 @@ export function ChatListItem(props: ChatListItemProps) {
             icon: room.archived ? <ArchiveRestore size={20} /> : <Archive size={20} />,
             color: '#8a8f98',
             run: () => void toggleArchiveRoom(room.roomId),
+            removesRow: true,
           },
           {
             key: 'mute',
@@ -124,6 +126,15 @@ function ChatRow({ room, lastEvent, active }: ChatListItemProps) {
   const selectRoom = useChatStore((s) => s.selectRoom);
   const openContextMenu = useChatStore((s) => s.openContextMenu);
   const longPress = useLongPress((x, y) => openContextMenu({ kind: 'room', x, y, roomId: room.roomId }));
+  // A new message bumps the counter, as in Telegram; reading the chat does not
+  const unreadPillRef = useRef<HTMLSpanElement>(null);
+  useAnimateOnChange(
+    unreadPillRef,
+    room.unreadCount,
+    [{ transform: 'scale(1)' }, { transform: 'scale(1.28)' }, { transform: 'scale(1)' }],
+    { duration: 260, easing: 'ease-out' },
+    (before, after) => after > before,
+  );
 
   const peerId = findDmPeerId(room, currentUserId);
   const peerOnline = peerId ? users[peerId]?.presence === 'online' : false;
@@ -223,7 +234,7 @@ function ChatRow({ room, lastEvent, active }: ChatListItemProps) {
           <div className="chat-row-badges">
             {room.mentionCount > 0 && <span className="mention-pill">@</span>}
             {room.unreadCount > 0 ? (
-              <span className={`unread-pill ${room.muted ? 'muted' : ''}`}>
+              <span ref={unreadPillRef} className={`unread-pill ${room.muted ? 'muted' : ''}`}>
                 {room.unreadCount}
               </span>
             ) : room.markedUnread ? (

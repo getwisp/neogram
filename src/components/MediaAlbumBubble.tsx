@@ -97,6 +97,7 @@ export function MediaAlbumBubble({
 
   const openContextMenu = useChatStore((s) => s.openContextMenu);
   const toggleReaction = useChatStore((s) => s.toggleReaction);
+  const justReacted = useChatStore((s) => s.justReacted);
   const toggleSelectEvent = useChatStore((s) => s.toggleSelectEvent);
   const setReplyTo = useChatStore((s) => s.setReplyTo);
   const jumpToEvent = useChatStore((s) => s.jumpToEvent);
@@ -382,7 +383,9 @@ export function MediaAlbumBubble({
                   <button
                     key={r.emoji}
                     type="button"
-                    className={`reaction-pill ${mine ? 'mine' : ''}`}
+                    className={`reaction-pill ${mine ? 'mine' : ''}${
+                      justReacted?.eventId === r.eventId && justReacted.emoji === r.emoji ? ' just-reacted' : ''
+                    }`}
                     onClick={(e) => {
                       e.stopPropagation();
                       void toggleReaction(first.roomId, r.eventId, r.emoji);

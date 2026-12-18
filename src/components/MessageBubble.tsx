@@ -325,6 +325,9 @@ export function MessageBubble({
   const selectRoom = useChatStore((s) => s.selectRoom);
   const joinRoom = useChatStore((s) => s.joinRoom);
   const toggleReaction = useChatStore((s) => s.toggleReaction);
+  const justReactedEmoji = useChatStore((s) =>
+    s.justReacted?.eventId === event.eventId ? s.justReacted.emoji : null,
+  );
   const toggleChecklistItem = useChatStore((s) => s.toggleChecklistItem);
   const toggleSelectEvent = useChatStore((s) => s.toggleSelectEvent);
   const setReplyTo = useChatStore((s) => s.setReplyTo);
@@ -720,7 +723,7 @@ export function MessageBubble({
                     <button
                       key={r.emoji}
                       type="button"
-                      className={`reaction-pill ${mine ? 'mine' : ''}`}
+                      className={`reaction-pill ${mine ? 'mine' : ''}${justReactedEmoji === r.emoji ? ' just-reacted' : ''}`}
                       onClick={(e) => {
                         e.stopPropagation();
                         void toggleReaction(event.roomId, event.eventId, r.emoji);
@@ -802,7 +805,7 @@ export function MessageBubble({
                     <button
                       key={r.emoji}
                       type="button"
-                      className={`reaction-pill ${mine ? 'mine' : ''}`}
+                      className={`reaction-pill ${mine ? 'mine' : ''}${justReactedEmoji === r.emoji ? ' just-reacted' : ''}`}
                       onClick={(e) => {
                         e.stopPropagation();
                         void toggleReaction(event.roomId, event.eventId, r.emoji);
@@ -887,7 +890,7 @@ export function MessageBubble({
                     <button
                       key={r.emoji}
                       type="button"
-                      className={`reaction-pill ${mine ? 'mine' : ''}`}
+                      className={`reaction-pill ${mine ? 'mine' : ''}${justReactedEmoji === r.emoji ? ' just-reacted' : ''}`}
                       onClick={(e) => {
                         e.stopPropagation();
                         void toggleReaction(event.roomId, event.eventId, r.emoji);
@@ -1369,7 +1372,7 @@ export function MessageBubble({
                   <button
                     key={r.emoji}
                     type="button"
-                    className={`reaction-pill ${mine ? 'mine' : ''}`}
+                    className={`reaction-pill ${mine ? 'mine' : ''}${justReactedEmoji === r.emoji ? ' just-reacted' : ''}`}
                     onClick={(e) => {
                       e.stopPropagation();
                       void toggleReaction(event.roomId, event.eventId, r.emoji);

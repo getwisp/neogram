@@ -21,6 +21,7 @@ import {
   estimateTimelineItemSize,
   type TimelineLayout,
 } from '../utils/timelineItemSize';
+import { detectArrivals, type ArrivalState } from '../utils/timelineArrivals';
 import { setTimelineRevealer } from '../utils/timelineNavigator';
 import { ErrorBoundary } from './ErrorBoundary';
 import { MediaAlbumBubble } from './MediaAlbumBubble';
@@ -45,6 +46,8 @@ const HISTORY_SLOT_HEIGHT = 40;
 const AT_BOTTOM_PX = 120;
 /** Messages drawn beyond each edge of the screen */
 const OVERSCAN = 8;
+/** How long a message that just came in stays marked: longer than its slide-in in global.css */
+const ARRIVAL_MARK_MS = 700;
 
 /** The list's width and the window's, which the drawn size of photos and videos depends on */
 function readTimelineLayout(el: HTMLElement): TimelineLayout {
@@ -183,6 +186,20 @@ export function MessageList({ room, events, allRoomEvents }: MessageListProps) {
   const lastEvent = displayedEvents[displayedEvents.length - 1];
   const lastEventId = lastEvent?.eventId;
   const viewKey = `${room.roomId}|${activeThreadRootId ?? ''}`;
+
+  // Messages that come in while the chat is open slide in. Marked before the browser paints them,
+  // and unmarked again soon, so scrolling back to one later does not play it again
+  const arrivalRef = useRef<ArrivalState | null>(null);
+  const [arrivedIds, setArrivedIds] = useState<ReadonlySet<string>>(() => new Set());
+  useLayoutEffect(() => {
+    const { state, arrived } = detectArrivals(arrivalRef.current, viewKey, events, currentUserId);
+    arrivalRef.current = state;
+    if (arrived.length === 0) return;
+    setArrivedIds((prev) => new Set([...prev, ...arrived]));
+    window.setTimeout(() => {
+      setArrivedIds((prev) => new Set([...prev].filter((id) => !arrived.includes(id))));
+    }, ARRIVAL_MARK_MS);
+  }, [viewKey, events, currentUserId]);
 
   const showsHistoryControls =
     adapterMode === 'live' && !(isInChatFiltering && inChatSearchFilterOnly) && !activeThreadRootId;
@@ -567,7 +584,13 @@ export function MessageList({ room, events, allRoomEvents }: MessageListProps) {
         key={virtualItem.key}
         ref={virtualizer.measureElement}
         data-index={virtualItem.index}
-        className={item.kind === 'date' ? 'timeline-item is-date' : 'timeline-item'}
+        className={
+          item.kind === 'date'
+            ? 'timeline-item is-date'
+            : arrivedIds.has(item.kind === 'album' ? item.events[0]?.eventId : item.event.eventId)
+              ? 'timeline-item msg-enter'
+              : 'timeline-item'
+        }
       >
         <TimelineItemKeyContext value={item.key}>{renderItem(item)}</TimelineItemKeyContext>
       </div>,

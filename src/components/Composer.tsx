@@ -54,6 +54,8 @@ import {
   readImageDimensions,
   readVideoMetadata,
 } from '../services/matrixMedia';
+import { useAnimateOnChange } from '../hooks/useAnimateOnChange';
+import { haptic } from '../services/haptics';
 import { isKeptAsNotSent, sendErrorReason } from '../services/sendFailure';
 import { parseTelegramStickerLink } from '../services/telegramStickers';
 import { useChatStore } from '../store/useChatStore';
@@ -594,6 +596,27 @@ export function Composer({ room, events }: ComposerProps) {
   const trimmed = text.trim();
   const isEditingMediaCaption = Boolean(editingEvent?.content.media);
   const canSend = trimmed.length > 0 || isEditingMediaCaption;
+
+  // The round button's icon (microphone, send, save) turns into the next one instead of just
+  // swapping. Not when the chat opens: only a change while it is open plays it
+  const fabIconKind =
+    canSend && recordingSec === null && !voiceDraft
+      ? editingEvent
+        ? 'save'
+        : 'send'
+      : recordingSec !== null || voiceDraft
+        ? 'send'
+        : 'mic';
+  const fabIconRef = useRef<HTMLSpanElement>(null);
+  useAnimateOnChange(
+    fabIconRef,
+    fabIconKind,
+    [
+      { transform: 'scale(0.4) rotate(-60deg)', opacity: 0 },
+      { transform: 'none', opacity: 1 },
+    ],
+    { duration: 220, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' },
+  );
   const detectedTgLink = parseTelegramStickerLink(text);
   const showTgImportPrompt = Boolean(
     detectedTgLink && detectedTgLink.shortName !== dismissedTgPack && !editingEvent
@@ -665,6 +688,7 @@ export function Composer({ room, events }: ComposerProps) {
 
   const handleSubmit = async () => {
     if (!canSend) return;
+    haptic('tap');
     const typed = text;
     try {
       await submitTypedText();
@@ -1580,6 +1604,7 @@ export function Composer({ room, events }: ComposerProps) {
   const handleVoiceAction = async () => {
     // If a reviewed voice draft is ready, tapping Send sends it
     if (voiceDraft) {
+      haptic('tap');
       await sendVoiceDraft();
       return;
     }
@@ -1691,6 +1716,7 @@ export function Composer({ room, events }: ComposerProps) {
 
           mediaRecorderRef.current = recorder;
           recorder.start(250);
+          haptic('press');
           startLiveMeter(stream);
           setRecordingSec(1);
           return;
@@ -1709,12 +1735,14 @@ export function Composer({ room, events }: ComposerProps) {
       }
 
       // Demo Mode only: a simulated voice note with a made-up waveform
+      haptic('press');
       startLiveMeter(null);
       setRecordingSec(1);
       return;
     }
 
     // Tapping the Send FAB while recording or paused finalizes and sends immediately
+    haptic('tap');
     await finalizeRecording('send');
   };
 
@@ -2571,7 +2599,9 @@ export function Composer({ room, events }: ComposerProps) {
             aria-label={editingEvent ? 'Save edited message' : 'Send message'}
             title={editingEvent ? 'Save edit (Enter)' : 'Send (Enter)'}
           >
-            {editingEvent ? <Check size={22} strokeWidth={2.6} /> : <SendHorizontal size={21} />}
+            <span ref={fabIconRef} className="fab-icon">
+              {editingEvent ? <Check size={22} strokeWidth={2.6} /> : <SendHorizontal size={21} />}
+            </span>
           </button>
         ) : (
           <button
@@ -2596,11 +2626,9 @@ export function Composer({ room, events }: ComposerProps) {
                 : 'Tap to record voice message (hands-free)'
             }
           >
-            {recordingSec !== null || voiceDraft ? (
-              <SendHorizontal size={21} />
-            ) : (
-              <Mic size={21} />
-            )}
+            <span ref={fabIconRef} className="fab-icon">
+              {recordingSec !== null || voiceDraft ? <SendHorizontal size={21} /> : <Mic size={21} />}
+            </span>
           </button>
         )}
       </div>
