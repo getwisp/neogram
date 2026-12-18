@@ -149,7 +149,6 @@ live mode are two implementations of it.
   Android and iOS apps keep it in the Keychain (iOS) or encrypted with a Keystore key (Android), on that
   device only and outside backups.
 - On touch screens text in messages cannot be selected; use **Copy Text** in the long-press menu.
-- Fonts are loaded from Google Fonts.
 
 ## Contributing
 

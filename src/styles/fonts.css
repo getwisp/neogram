@@ -1,0 +1,12 @@
+/*
+ * The fonts offered under Themes and fonts, shipped with the app instead of loaded from Google Fonts:
+ * nobody outside learns who opens Neogram, and they are there offline. Each font comes in parts by
+ * script (Latin, Cyrillic, Greek…), and the browser only loads a part once text on the page needs it.
+ * The packages name them with "Variable" at the end, see FONT_CATALOG in config/appearance.ts.
+ */
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/ibm-plex-sans';
+@import '@fontsource-variable/jetbrains-mono';
+/* With optical sizes: finer shapes in large text, sturdier ones in small text */
+@import '@fontsource-variable/newsreader/opsz.css';
+@import '@fontsource-variable/nunito';
