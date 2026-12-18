@@ -1792,6 +1792,17 @@ a:hover {
   z-index: 30;
   animation: popIn 140ms var(--ease-spring);
 }
+/* Location, poll, contact and checklist, beside the round send button. A phone is too narrow for that: there
+   they reach across to the edge, or their left side would be cut off */
+.composer-dialog {
+  right: 62px;
+}
+@media (max-width: 440px) {
+  .composer-dialog {
+    right: 0;
+    max-width: 100%;
+  }
+}
 @keyframes popIn {
   from {
     opacity: 0;
@@ -3183,6 +3194,28 @@ a:hover {
 }
 .location-card.compact .location-map-viewport {
   height: 132px;
+}
+
+/* In place of the map while there is no location to send yet: looking for it, or why there is none */
+.location-search-box {
+  min-height: 132px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  font-size: 13px;
+  text-align: center;
+}
+.map-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  touch-action: none;
 }
 
 .location-tile-mosaic {
@@ -5979,7 +6012,6 @@ html {
 }
 
 .contact-composer-popover {
-  right: 62px;
   width: 336px;
   padding: 14px;
 }

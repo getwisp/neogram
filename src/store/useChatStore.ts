@@ -64,9 +64,11 @@ import {
   saveNotificationPrefs,
   type NotificationPrefs,
 } from '../services/notifications';
+import { watchDevicePosition } from '../services/deviceLocation';
 import { isKeptAsNotSent, sendErrorReason } from '../services/sendFailure';
 import { loadChatPrefs, saveChatPrefs, type ChatPrefs } from '../services/chatPrefs';
 import { classifyBridgedContact } from '../utils/bridgedAccounts';
+import type { MapTarget } from '../utils/location';
 import { revealTimelineEvent } from '../utils/timelineNavigator';
 
 const APPEARANCE_STORAGE_KEY = 'neogram:appearance:v1';
@@ -420,6 +422,8 @@ interface ChatState {
   notificationPrefs: NotificationPrefs;
   chatPrefs: ChatPrefs;
   contextMenu: ContextMenuState | null;
+  /** The choice of map to open a shared location in, at the point that was tapped */
+  mapMenu: (MapTarget & { x: number; y: number }) | null;
 
   // Search
   globalSearchQuery: string;
@@ -526,6 +530,7 @@ interface ChatState {
   setLightbox: (img: LightboxImage | null) => void;
   setPreviewingFile: (file: PreviewingFile | null) => void;
   openContextMenu: (menu: ContextMenuState | null) => void;
+  setMapMenu: (menu: ChatState['mapMenu']) => void;
 
   setGlobalSearchQuery: (q: string) => void;
   setGlobalSearchTab: (tab: GlobalSearchTab) => void;
@@ -750,16 +755,14 @@ let unsubscribeAdapter: (() => void) | null = null;
 let adapterMountSeq = 0;
 let toastTimer: number | undefined;
 let highlightTimer: number | undefined;
-let geoWatchId: number | null = null;
+let stopPositionWatch: (() => void) | null = null;
 let liveExpiryTimer: number | null = null;
 let demoWalkTimer: number | null = null;
 let lastGeoPushTs = 0;
 
 function stopGeoWatchers() {
-  if (geoWatchId !== null && typeof navigator !== 'undefined' && navigator.geolocation) {
-    navigator.geolocation.clearWatch(geoWatchId);
-    geoWatchId = null;
-  }
+  stopPositionWatch?.();
+  stopPositionWatch = null;
   if (liveExpiryTimer !== null) {
     window.clearTimeout(liveExpiryTimer);
     liveExpiryTimer = null;
@@ -952,6 +955,7 @@ export const useChatStore = create<ChatState>((set, get) => {
     notificationPrefs: loadNotificationPrefs(),
     chatPrefs: loadChatPrefs(),
     contextMenu: null,
+    mapMenu: null,
 
     globalSearchQuery: '',
     globalSearchTab: 'chats',
@@ -1353,6 +1357,7 @@ export const useChatStore = create<ChatState>((set, get) => {
     setLightbox: (lightbox) => set({ lightbox }),
     setPreviewingFile: (previewingFile) => set({ previewingFile }),
     openContextMenu: (contextMenu) => set({ contextMenu }),
+    setMapMenu: (mapMenu) => set({ mapMenu }),
 
     setGlobalSearchQuery: (globalSearchQuery) => set({ globalSearchQuery }),
     setGlobalSearchTab: (globalSearchTab) => set({ globalSearchTab }),
@@ -1805,28 +1810,14 @@ export const useChatStore = create<ChatState>((set, get) => {
         }, params.durationMs);
 
         // Watch real GPS coordinates (throttled to max 1 publish per 10 seconds)
-        if (typeof navigator !== 'undefined' && navigator.geolocation) {
-          geoWatchId = navigator.geolocation.watchPosition(
-            (pos) => {
-              const now = Date.now();
-              if (now - lastGeoPushTs < 10_000) return;
-              lastGeoPushTs = now;
-              void activeAdapter
-                .updateLiveLocation(
-                  activeRoomId,
-                  beaconInfoEventId,
-                  pos.coords.latitude,
-                  pos.coords.longitude,
-                  pos.coords.accuracy
-                )
-                .catch(() => {});
-            },
-            () => {
-              // ignore transient GPS errors
-            },
-            { enableHighAccuracy: true, maximumAge: 5_000, timeout: 10_000 }
-          );
-        }
+        stopPositionWatch = watchDevicePosition((pos) => {
+          const now = Date.now();
+          if (now - lastGeoPushTs < 10_000) return;
+          lastGeoPushTs = now;
+          void activeAdapter
+            .updateLiveLocation(activeRoomId, beaconInfoEventId, pos.lat, pos.lon, pos.accuracy)
+            .catch(() => {});
+        });
 
         // In Demo Mode, gently drift coordinates every 4s so the live pin visibly updates
         if (activeAdapter.mode === 'mock') {

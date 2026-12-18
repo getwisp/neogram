@@ -15,6 +15,7 @@ import { TopicTabs } from './components/TopicTabs';
 import { MessageList } from './components/MessageList';
 import { Composer } from './components/Composer';
 import { ContextMenu } from './components/ContextMenu';
+import { MapMenu } from './components/MapMenu';
 import { useMediaQuery } from './hooks/useMediaQuery';
 import { useNotifications } from './hooks/useNotifications';
 import { consumePendingSsoServer } from './services/sessionStorage';
@@ -594,6 +595,7 @@ export function App() {
         )}
       </Suspense>
       <ContextMenu />
+      <MapMenu />
 
       {toast && (
         <div className="toast-pill" role="status" aria-live="polite">

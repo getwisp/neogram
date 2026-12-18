@@ -37,6 +37,31 @@ export function buildOpenStreetMapUrl(lat: number, lon: number, zoom = 16): stri
   return `https://www.openstreetmap.org/?mlat=${lat.toFixed(6)}&mlon=${lon.toFixed(6)}#map=${zoom}/${lat.toFixed(6)}/${lon.toFixed(6)}`;
 }
 
+export interface MapTarget {
+  lat: number;
+  lon: number;
+  label?: string;
+}
+
+/** Opens Apple's Maps app on an iPhone, iPad or Mac */
+export function buildAppleMapsUrl({ lat, lon, label }: MapTarget): string {
+  const at = `${lat.toFixed(6)},${lon.toFixed(6)}`;
+  return `https://maps.apple.com/?ll=${at}&q=${encodeURIComponent(label || at)}`;
+}
+
+/** Opens the Google Maps app where it is installed, and its website elsewhere */
+export function buildGoogleMapsUrl({ lat, lon }: MapTarget): string {
+  return `https://www.google.com/maps/search/?api=1&query=${lat.toFixed(6)}%2C${lon.toFixed(6)}`;
+}
+
+/** Android offers every app that can show a place for such an address, with a pin at the place */
+export function buildAndroidGeoUrl({ lat, lon, label }: MapTarget): string {
+  const at = `${lat.toFixed(6)},${lon.toFixed(6)}`;
+  // The label stands in parentheses, so its own would end it early
+  const name = label?.replace(/[()]/g, ' ').trim();
+  return `geo:${at}?q=${at}${name ? `(${encodeURIComponent(name)})` : ''}`;
+}
+
 export interface TileMosaic {
   zoom: number;
   tiles: { url: string; col: number; row: number }[];

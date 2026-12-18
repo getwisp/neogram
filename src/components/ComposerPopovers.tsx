@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import {
   BarChart3,
   ContactRound,
@@ -10,6 +10,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { getDevicePosition, locationFailureText } from '../services/deviceLocation';
 import { useChatStore } from '../store/useChatStore';
 import type { MatrixRoom, UserId } from '../types/matrix';
 import { parseGeoUri } from '../utils/location';
@@ -34,9 +35,11 @@ export function ComposerPopovers({ kind, room, onClose }: ComposerPopoversProps)
   // Location state
   const [locMode, setLocMode] = useState<'static' | 'live'>('static');
   const [locDurationMs, setLocDurationMs] = useState<number>(15 * 60_000);
-  const [locCoordsInput, setLocCoordsInput] = useState('37.7749, -122.4194');
+  const [locCoordsInput, setLocCoordsInput] = useState('');
   const [locLabel, setLocLabel] = useState('');
   const [locating, setLocating] = useState(false);
+  const [locError, setLocError] = useState<string | null>(null);
+  const locateAttempt = useRef(0);
 
   // Poll state
   const [pollQuestion, setPollQuestion] = useState('');
@@ -85,27 +88,38 @@ export function ComposerPopovers({ kind, room, onClose }: ComposerPopoversProps)
     return list;
   }, [room.memberIds, users, currentUserId]);
 
-  const handleUseBrowserLocation = () => {
-    if (!navigator.geolocation) {
-      showToast('Browser geolocation unavailable — enter coordinates manually');
-      return;
-    }
+  const locate = async (keepTyped: boolean) => {
+    const attempt = ++locateAttempt.current;
     setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setLocating(false);
-        const acc = Number.isFinite(pos.coords.accuracy) ? `;u=${Math.round(pos.coords.accuracy)}` : '';
-        setLocCoordsInput(
-          `geo:${pos.coords.latitude.toFixed(6)},${pos.coords.longitude.toFixed(6)}${acc}`
-        );
-      },
-      () => {
-        setLocating(false);
-        showToast('Location permission denied — enter coordinates manually');
-      },
-      { enableHighAccuracy: true, timeout: 8000 }
-    );
+    setLocError(null);
+    try {
+      const { lat, lon, accuracy } = await getDevicePosition();
+      if (attempt !== locateAttempt.current) return;
+      const uncertainty = accuracy === undefined ? '' : `;u=${Math.round(accuracy)}`;
+      const found = `geo:${lat.toFixed(6)},${lon.toFixed(6)}${uncertainty}`;
+      setLocCoordsInput((current) => (keepTyped && current.trim() ? current : found));
+    } catch (err) {
+      if (attempt !== locateAttempt.current) return;
+      // With a place on the map already, there is no room for the reason there
+      if (parsedLocationPreview) showToast(locationFailureText(err));
+      else setLocError(locationFailureText(err));
+    } finally {
+      if (attempt === locateAttempt.current) setLocating(false);
+    }
   };
+
+  // Sharing a location mostly means one's own: look for it right away, as Telegram does. Coordinates
+  // typed in the meantime win
+  const locateOnOpen = useEffectEvent(() => void locate(true));
+  useEffect(() => {
+    if (kind !== 'location') return;
+    locateOnOpen();
+    const attempts = locateAttempt;
+    // What is still being looked for when the dialog closes is not wanted any more
+    return () => {
+      attempts.current++;
+    };
+  }, [kind]);
 
   const handleSendLocation = async () => {
     if (!parsedLocationPreview) return;
@@ -189,7 +203,7 @@ export function ComposerPopovers({ kind, room, onClose }: ComposerPopoversProps)
 
   if (kind === 'location') {
     return (
-      <div className="popover-card" style={{ right: 62, width: 326, padding: 14 }} role="dialog" aria-label="Share location">
+      <div className="popover-card composer-dialog" style={{ width: 326, padding: 14 }} role="dialog" aria-label="Share location">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
           <span style={{ fontWeight: 700, fontSize: 14.5, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             <MapPin size={16} color="var(--accent)" /> Share Location
@@ -244,6 +258,23 @@ export function ComposerPopovers({ kind, room, onClose }: ComposerPopoversProps)
             </div>
           )}
 
+          {!parsedLocationPreview && (
+            <div className="location-search-box" role="status">
+              {locating ? (
+                <>
+                  <Loader2 size={20} className="spin" />
+                  Finding your location…
+                </>
+              ) : (
+                <>
+                  {locError ?? 'Use your location, or enter coordinates below'}
+                  <button type="button" className="pill-action-btn" onClick={() => void locate(false)}>
+                    <Navigation size={13} /> {locError ? 'Try Again' : 'Use My Location'}
+                  </button>
+                </>
+              )}
+            </div>
+          )}
           {parsedLocationPreview && (
             <LocationCard
               location={
@@ -273,9 +304,10 @@ export function ComposerPopovers({ kind, room, onClose }: ComposerPopoversProps)
               type="button"
               className="pill-action-btn"
               style={{ padding: '0 10px', height: 34, borderRadius: 10, flexShrink: 0 }}
-              onClick={handleUseBrowserLocation}
+              onClick={() => void locate(false)}
               disabled={locating}
               title="Use my current GPS location"
+              aria-label="Use my current GPS location"
             >
               {locating ? <Loader2 size={14} className="spin" /> : <Navigation size={14} />}
             </button>
@@ -305,7 +337,7 @@ export function ComposerPopovers({ kind, room, onClose }: ComposerPopoversProps)
 
   if (kind === 'poll') {
     return (
-      <div className="popover-card" style={{ right: 62, width: 340, padding: 14 }} role="dialog" aria-label="Create Poll">
+      <div className="popover-card composer-dialog" style={{ width: 340, padding: 14 }} role="dialog" aria-label="Create Poll">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
           <span style={{ fontWeight: 700, fontSize: 14.5, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             <BarChart3 size={16} color="var(--accent)" /> Create Poll
@@ -425,7 +457,7 @@ export function ComposerPopovers({ kind, room, onClose }: ComposerPopoversProps)
 
   if (kind === 'contact') {
     return (
-      <div className="popover-card contact-composer-popover" role="dialog" aria-label="Share contact">
+      <div className="popover-card composer-dialog contact-composer-popover" role="dialog" aria-label="Share contact">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
           <span style={{ fontWeight: 700, fontSize: 14.5, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             <ContactRound size={16} color="var(--accent)" /> Share Contact
@@ -514,7 +546,7 @@ export function ComposerPopovers({ kind, room, onClose }: ComposerPopoversProps)
   }
 
   return (
-    <div className="popover-card" style={{ right: 62, width: 320, padding: 14 }} role="dialog">
+    <div className="popover-card composer-dialog" style={{ width: 320, padding: 14 }} role="dialog">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
         <span style={{ fontWeight: 700, fontSize: 14.5 }}>New Checklist</span>
         <button type="button" className="icon-btn" style={{ width: 28, height: 28 }} onClick={onClose}>

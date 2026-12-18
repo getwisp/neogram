@@ -1,7 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type MouseEvent } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { ExternalLink, MapPin, Radio, Square } from 'lucide-react';
 import type { MessageLocation } from '../types/matrix';
-import { buildOpenStreetMapUrl, formatCoordinates, getOsmTileMosaic } from '../utils/location';
+import { useChatStore } from '../store/useChatStore';
+import { buildAndroidGeoUrl, buildOpenStreetMapUrl, formatCoordinates, getOsmTileMosaic } from '../utils/location';
+
+/** The Android app hands a place to the system, which offers the map apps that are installed */
+const systemAsksForMap = Capacitor.getPlatform() === 'android';
 
 interface LocationCardProps {
   location: MessageLocation;
@@ -39,6 +44,7 @@ export function LocationCard({
   canStop = false,
   onStop,
 }: LocationCardProps) {
+  const setMapMenu = useChatStore((s) => s.setMapMenu);
   const [, setTick] = useState(0);
   const nowTs = Date.now();
 
@@ -59,7 +65,8 @@ export function LocationCard({
     [location.lat, location.lon, compact]
   );
 
-  const mapUrl = buildOpenStreetMapUrl(location.lat, location.lon);
+  const target = { lat: location.lat, lon: location.lon, label: location.description };
+  const mapUrl = systemAsksForMap ? buildAndroidGeoUrl(target) : buildOpenStreetMapUrl(location.lat, location.lon);
   const coordsText = formatCoordinates(location.lat, location.lon);
 
   const pinX = 256 + mosaic.offsetX;
@@ -114,7 +121,7 @@ export function LocationCard({
       )}
 
       {interactive && (
-        <span className="location-open-badge" title="Open in OpenStreetMap">
+        <span className="location-open-badge" title="Open in a map">
           <ExternalLink size={12} /> Open Map
         </span>
       )}
@@ -163,14 +170,25 @@ export function LocationCard({
 
   if (!interactive) return card;
 
+  const chooseMap = (e: MouseEvent<HTMLAnchorElement>) => {
+    e.stopPropagation();
+    // Opening the link in a new tab or window still goes straight to OpenStreetMap
+    if (systemAsksForMap || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    // Enter on the keyboard clicks without a position
+    const box = e.currentTarget.getBoundingClientRect();
+    setMapMenu({ ...target, x: e.clientX || box.left, y: e.clientY || box.top });
+  };
+
   return (
     <a
       href={mapUrl}
       target="_blank"
       rel="noreferrer"
       className="location-card-link"
-      onClick={(e) => e.stopPropagation()}
-      title={`Open ${coordsText} in OpenStreetMap`}
+      onClick={chooseMap}
+      aria-haspopup={systemAsksForMap ? undefined : 'menu'}
+      title={`Open ${coordsText} in a map`}
     >
       {card}
     </a>
