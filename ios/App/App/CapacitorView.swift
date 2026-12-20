@@ -10,6 +10,23 @@ public struct CapacitorView: UIViewControllerRepresentable {
 }
 
 class NeogramViewController: CAPBridgeViewController {
+    /// The share-target plugin reads what the Share Extension left in the App Group. Its group is
+    /// set here rather than in capacitor.config.ts, since a sideloading tool such as AltStore
+    /// renames it on install (see NeogramAppGroup.swift)
+    override func instanceDescriptor() -> InstanceDescriptor {
+        // Before the plugins load: the share-target plugin then takes the waiting shares, and their
+        // files could no longer be told from old ones
+        NeogramAppGroup.removeOldShares()
+
+        let descriptor = super.instanceDescriptor()
+        var plugins = descriptor.pluginConfigurations as? [String: Any] ?? [:]
+        var shareTarget = plugins["CapacitorShareTarget"] as? [String: Any] ?? [:]
+        shareTarget["appGroupId"] = NeogramAppGroup.identifier
+        plugins["CapacitorShareTarget"] = shareTarget
+        descriptor.pluginConfigurations = plugins
+        return descriptor
+    }
+
     override func capacitorDidLoad() {
         // Swiping in from the left edge goes back through the web view's history, as it does in
         // Safari. On a phone an open chat has its own history entry (src/App.tsx), so the swipe

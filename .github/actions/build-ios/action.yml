@@ -1,8 +1,8 @@
 name: Build the iOS app
 description: >-
-  Builds the web app without Demo Mode, copies it into ios/ (the Capacitor project), builds an
-  unsigned .ipa from it and uploads the .ipa as an artifact of the workflow run. Needs a macOS
-  runner; the caller checks the repository out first.
+  Builds the web app without Demo Mode, copies it into ios/ (the Capacitor project), builds an .ipa
+  from it (signed ad hoc only, without an Apple account) and uploads the .ipa as an artifact of the
+  workflow run. Needs a macOS runner; the caller checks the repository out first.
 
 inputs:
   ipa_name:
@@ -46,6 +46,23 @@ runs:
           CODE_SIGNING_ALLOWED=NO \
           CODE_SIGNING_REQUIRED=NO \
           CODE_SIGN_IDENTITY=""
+
+    # An ad-hoc signature, which needs no Apple account, carries the entitlements: the App Group that
+    # the app and its Share Extension share. A sideloading tool reads them from the signature to
+    # register the group for the installer's Apple ID, then signs the app again with that ID. Inner
+    # code first, since a bundle signs only over signed contents.
+    - name: Sign the app ad hoc with its entitlements
+      shell: bash
+      run: |
+        app=build/Build/Products/Release-iphoneos/App.app
+        for framework in "$app"/Frameworks/*; do
+          if [ -e "$framework" ]; then codesign --force --sign - "$framework"; fi
+        done
+        codesign --force --sign - --entitlements ios/App/ShareExtension/ShareExtension.entitlements \
+          "$app/PlugIns/ShareExtension.appex"
+        codesign --force --sign - --entitlements ios/App/App/App.entitlements "$app"
+        codesign --display --entitlements - "$app/PlugIns/ShareExtension.appex"
+        codesign --display --entitlements - "$app"
 
     # An .ipa is a zip archive with the app bundle in a Payload folder
     - name: Package the app as an .ipa

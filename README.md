@@ -22,7 +22,7 @@ always start at the sign-in form.
 - Search inside chats and in the Matrix directory
 - A phone layout: long press for menus, swipe actions on chats (read, pin, archive, mute), back gesture,
   safe areas around the notch
-- In the Android app: share photos, videos, files and links from other apps into a chat
+- In the Android and iOS apps: share photos, videos, files and links from other apps into a chat
 
 ## Getting started
 
@@ -84,16 +84,22 @@ are the APK itself, not a zip.
 
 The app in `ios/` is the same kind of Capacitor shell for iPhone and iPad, running the web app in
 WebKit. It needs iOS 16 or newer. Building it needs a Mac with Xcode, so GitHub does it instead: the
-**iOS app** workflow (`.github/workflows/ios.yml`) builds an unsigned `Neogram.ipa` for every pull
+**iOS app** workflow (`.github/workflows/ios.yml`) builds `Neogram.ipa` for every pull
 request into `main` and every push to `main` that changes the app, and keeps it for 14 days under the
 run's **Artifacts**. Any other branch can be built by hand with **Run workflow** on that workflow's page
 under **Actions**. The **Nightly** workflow builds one from the latest `main` as well, named
 `neogram-nightly-<date>-<commit>.ipa`. The download is the `.ipa` itself, not a zip.
 
-An unsigned app cannot be installed as it is. A sideloading tool such as
-[AltStore](https://altstore.io) (the classic version, with AltServer on a Mac or PC) signs it with your
-own Apple ID and installs it. With a free Apple ID the app runs for 7 days and AltStore refreshes it while
-AltServer is reachable on the same network.
+The .ipa carries only an ad-hoc signature, which needs no Apple account, so it cannot be installed as
+it is. A sideloading tool such as [AltStore](https://altstore.io) (the classic version, with AltServer
+on a Mac or PC) signs it with your own Apple ID and installs it. With a free Apple ID the app runs for
+7 days and AltStore refreshes it while AltServer is reachable on the same network.
+
+The app comes with a Share Extension (`ios/App/ShareExtension`), so Neogram is in the share sheet of
+other apps. It counts as a second app ID: a free Apple ID can register 10 app IDs a week. What is
+shared waits in an App Group that the app and the extension share, and Neogram asks which chat to send
+it to the next time it is opened. AltStore renames the App Group for your Apple ID when it installs the
+app; the app looks up the name it ended up with (`ios/App/Shared/NeogramAppGroup.swift`).
 
 On a Mac with Xcode you can also build it yourself:
 
@@ -133,8 +139,8 @@ live mode are two implementations of it.
 - Live location is only sent while the app is open on screen, not from the background.
 - Importing a Telegram sticker pack by link is not available (see below).
 - The iOS app is not signed and not in the App Store; it is installed by sideloading (see above).
-- The iOS app does not appear in the share sheet yet: that needs a Share Extension, which is still to
-  come. The Android app does.
+- Sharing to Neogram on iOS does not open Neogram by itself: iOS gives share extensions no supported
+  way to do that. Open Neogram afterwards to choose the chat.
 
 **Everywhere**
 

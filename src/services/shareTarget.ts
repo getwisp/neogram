@@ -4,13 +4,16 @@ import { useChatStore } from '../store/useChatStore';
 
 /**
  * Reads one shared file as a File. On Android the plugin has copied it into the app's cache and
- * hands over that path (or, if copying failed, the original content:// URI); convertFileSrc turns
- * either into an address the web view can fetch.
+ * hands over that path (or, if copying failed, the original content:// URI). On iOS the Share
+ * Extension has copied it into the App Group (ios/App/ShareExtension) and hands over a file:// URL.
+ * convertFileSrc turns any of these into an address the web view can fetch.
  */
 async function readSharedFile(shared: SharedFile): Promise<File | null> {
   try {
     const res = await fetch(Capacitor.convertFileSrc(shared.uri));
-    if (!res.ok) return null;
+    // On iOS, Capacitor answers for video and audio files without an HTTP status, which reads as 0 here.
+    // A file that is not there makes fetch throw instead
+    if (!res.ok && res.status !== 0) return null;
     const blob = await res.blob();
     return new File([blob], shared.name || 'file', { type: shared.mimeType || blob.type });
   } catch {
@@ -31,8 +34,9 @@ async function receiveShare(event: ShareReceivedEvent) {
 }
 
 /**
- * In the Android app, receives what other apps share to Neogram through the system share sheet
- * (the intent filters in AndroidManifest.xml) and puts it in the store as incomingShare, where
+ * In the apps, receives what other apps share to Neogram through the system share sheet (on
+ * Android the intent filters in AndroidManifest.xml, on iOS the Share Extension, whose share
+ * arrives when Neogram next comes to the front) and puts it in the store as incomingShare, where
  * ShareTargetModal picks it up. A share that started the app is held by the plugin until this
  * listens. Does nothing in a browser. Returns the function that stops listening.
  */
