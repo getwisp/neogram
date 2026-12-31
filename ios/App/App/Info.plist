@@ -18,6 +18,19 @@
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
 	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<!-- neogram://share, which the Share Extension asks iOS to open (ios/App/ShareExtension).
+			     The app then takes the waiting share instead of waiting to be opened by hand -->
+			<key>CFBundleURLName</key>
+			<string>io.github.getwisp.neogram</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>neogram</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>

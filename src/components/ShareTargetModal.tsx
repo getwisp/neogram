@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Bookmark, Lock, Search, Share2, X } from 'lucide-react';
 import { useChatStore, type IncomingShare } from '../store/useChatStore';
 import type { RoomId } from '../types/matrix';
+import { rememberSharedChat } from '../services/shareTargetMemory';
 import { Avatar } from './Avatar';
 
 /** "2 photos and a video", "a file", … for the header of the share */
@@ -46,7 +47,13 @@ export function ShareTargetModal() {
     return () => window.removeEventListener('keydown', onKey);
   }, [setIncomingShare]);
 
-  // The chats the user can write in, Saved Messages first, then the most recently active
+  // The chat the last share went to, when the share came from the share sheet. It comes first, which
+  // is the whole convenience: sharing the same way twice is one tap on the first row, but which chat
+  // it goes to stays a choice rather than something the last share decides quietly
+  const lastRoomId = share?.preferredRoomId ?? null;
+
+  // The chats the user can write in: the last one shared to first, then Saved Messages, then the most
+  // recently active
   const targetRooms = useMemo(() => {
     const q = query.trim().toLowerCase();
     const writable = rooms.filter((r) => !r.readOnly && !r.archived && !r.tombstone);
@@ -60,11 +67,13 @@ export function ShareTargetModal() {
       : writable;
     const lastTs = (roomId: RoomId) => timelines[roomId]?.[timelines[roomId].length - 1]?.originServerTs ?? 0;
     return [...filtered].sort((a, b) => {
+      if (a.roomId === lastRoomId) return -1;
+      if (b.roomId === lastRoomId) return 1;
       if (a.roomKind === 'saved' && b.roomKind !== 'saved') return -1;
       if (b.roomKind === 'saved' && a.roomKind !== 'saved') return 1;
       return lastTs(b.roomId) - lastTs(a.roomId);
     });
-  }, [rooms, timelines, query]);
+  }, [rooms, timelines, query, lastRoomId]);
 
   if (!share) return null;
 
@@ -129,7 +138,10 @@ export function ShareTargetModal() {
                 role="option"
                 aria-selected={false}
                 className="forward-room-row"
-                onClick={() => shareIntoRoom(r.roomId)}
+                onClick={() => {
+                  rememberSharedChat(r.roomId);
+                  shareIntoRoom(r.roomId);
+                }}
               >
                 {r.roomKind === 'saved' ? (
                   <span className="forward-saved-avatar" aria-hidden="true">
@@ -151,6 +163,9 @@ export function ShareTargetModal() {
                         {' · '}
                         <Lock size={10} style={{ verticalAlign: -1 }} /> E2EE
                       </>
+                    )}
+                    {r.roomId === lastRoomId && (
+                      <span style={{ color: 'var(--accent)' }}> · Last used</span>
                     )}
                   </span>
                 </span>

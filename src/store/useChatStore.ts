@@ -312,6 +312,11 @@ export interface PreviewingFile {
 export interface IncomingShare {
   files: File[];
   text: string;
+  /**
+   * The chat the last share went to, from the share sheet (src/services/shareTargetMemory.ts).
+   * ShareTargetModal opens it instead of asking, as long as it is still there and writable
+   */
+  preferredRoomId?: RoomId;
   /** Set once a chat is picked; its composer picks the share up from here */
   targetRoomId?: RoomId;
 }

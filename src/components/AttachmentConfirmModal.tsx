@@ -24,6 +24,7 @@ export function AttachmentConfirmModal() {
   const sendAttachment = useChatStore((s) => s.sendAttachment);
   const removePendingAttachment = useChatStore((s) => s.removePendingAttachment);
   const clearPendingAttachments = useChatStore((s) => s.clearPendingAttachments);
+  const setIncomingShare = useChatStore((s) => s.setIncomingShare);
   const setRoomDraft = useChatStore((s) => s.setRoomDraft);
   const showToast = useChatStore((s) => s.showToast);
 
@@ -120,6 +121,22 @@ export function AttachmentConfirmModal() {
     } finally {
       setSending(false);
     }
+  };
+
+  /**
+   * A share from another app goes to the chat the last one went to without asking (ShareTargetModal),
+   * so this is where the other chat is picked: the files go back to the share picker as they came in,
+   * with the typed caption along, and the chat they were meant for stays as it was.
+   */
+  const changeChat = () => {
+    const draft = activeRoom.draft ?? '';
+    const typed = caption.trim();
+    // A caption that is the chat's own draft is not carried over: it stays that chat's draft
+    const carriesCaption = typed.length > 0 && typed !== draft.trim();
+    setRoomDraft(activeRoom.roomId, '');
+    setIncomingShare({ files: pending.map((item) => item.file), text: carriesCaption ? typed : '' });
+    clearPendingAttachments();
+    setCaption('');
   };
 
   return (
@@ -375,6 +392,14 @@ export function AttachmentConfirmModal() {
           >
             {activeRoom.encrypted && <Lock size={13} color="var(--success)" />}
             To <strong>{activeRoom.name}</strong>
+            <button
+              type="button"
+              className="attach-option-chip"
+              disabled={sending}
+              onClick={changeChat}
+            >
+              Change
+            </button>
           </span>
 
           <div style={{ display: 'flex', gap: 8 }}>
