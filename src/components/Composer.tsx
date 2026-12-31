@@ -15,6 +15,7 @@ import {
   BarChart3,
   Bold,
   Check,
+  Clock,
   Code,
   ContactRound,
   Download,
@@ -84,6 +85,7 @@ import { Avatar } from './Avatar';
 import { MatrixStickerImage } from './MatrixStickerImage';
 import { ReplyThumbnail } from './ReplyThumbnail';
 import type { ComposerPopoverKind } from './ComposerPopovers';
+import { ScheduleMessageModal } from './ScheduleMessageModal';
 
 interface MentionCandidate {
   id: string;
@@ -193,6 +195,8 @@ export function Composer({ room, events }: ComposerProps) {
   const adapterMode = useChatStore((s) => s.adapterMode);
   const incomingShare = useChatStore((s) => s.incomingShare);
   const setIncomingShare = useChatStore((s) => s.setIncomingShare);
+  const scheduleMessage = useChatStore((s) => s.scheduleMessage);
+  const scheduledMessages = useChatStore((s) => s.scheduledMessages);
 
   const [text, setText] = useState(room.draft ?? '');
   const [cursorPos, setCursorPos] = useState((room.draft ?? '').length);
@@ -208,6 +212,7 @@ export function Composer({ room, events }: ComposerProps) {
   const [selectedSuggestionIdx, setSelectedSuggestionIdx] = useState(-1);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [attachOpen, setAttachOpen] = useState(false);
+  const [scheduleOpen, setScheduleOpen] = useState(false);
   const [activePopover, setActivePopover] = useState<ComposerPopoverKind | null>(null);
   const [recordingSec, setRecordingSec] = useState<number | null>(null);
   const [recPaused, setRecPaused] = useState(false);
@@ -702,6 +707,36 @@ export function Composer({ room, events }: ComposerProps) {
       setText((current) => current || typed);
       showToast(`Not sent: ${sendErrorReason(err)}`);
     }
+  };
+
+  /** Puts what is typed in the composer on the queue for that time, and clears it, as a send would */
+  const scheduleCurrentText = (sendAt: number) => {
+    if (!trimmed) return;
+    const compiled = compileTelegramMarkdownToMatrixHtml(
+      trimmed,
+      users,
+      room.memberIds,
+      customEmoteCatalog.map
+    );
+    scheduleMessage({
+      roomId: room.roomId,
+      preview: trimmed.length > 120 ? `${trimmed.slice(0, 120)}…` : trimmed,
+      sendAt,
+      content: {
+        msgtype: 'm.text',
+        body: compiled.body,
+        format: compiled.format,
+        formattedBody: compiled.formattedBody,
+        mentionedUserIds: compiled.mentionedUserIds,
+        mentionRoom: compiled.mentionRoom,
+      },
+    });
+    setText('');
+    setCursorPos(0);
+    setRoomDraft(room.roomId, '');
+    notifyTyping(room.roomId, false);
+    setScheduleOpen(false);
+    showToast(`Scheduled for ${new Date(sendAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`);
   };
 
   const submitTypedText = async () => {
@@ -1786,8 +1821,26 @@ export function Composer({ room, events }: ComposerProps) {
     });
   };
 
+  // What this chat has waiting for a time, for the chip above the composer
+  const waitingHere = scheduledMessages.filter((message) => message.roomId === room.roomId);
+
   return (
     <div className="composer-dock">
+      {scheduleOpen && (
+        <ScheduleMessageModal
+          roomId={room.roomId}
+          canSchedule={canSend && !editingEvent}
+          onSchedule={scheduleCurrentText}
+          onClose={() => setScheduleOpen(false)}
+        />
+      )}
+      {/* What is waiting in this chat, one tap from taking it back */}
+      {waitingHere.length > 0 && (
+        <button type="button" className="scheduled-chip" onClick={() => setScheduleOpen(true)}>
+          <Clock size={13} />
+          {waitingHere.length === 1 ? '1 scheduled message' : `${waitingHere.length} scheduled messages`}
+        </button>
+      )}
       <div className="composer-shell">
         {/* Unified Telegram-style Emoji & Matrix Sticker Picker (lazy-loaded on first open) */}
         {emojiOpen && (
@@ -2576,6 +2629,18 @@ export function Composer({ room, events }: ComposerProps) {
                 title="Attach (or drag & drop / paste image)"
               >
                 {uploading ? <Loader2 size={19} className="spin" /> : <Paperclip size={20} />}
+              </button>
+            )}
+
+            {recordingSec === null && !voiceDraft && canSend && !editingEvent && (
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setScheduleOpen(true)}
+                aria-label="Send the message later"
+                title="Send later"
+              >
+                <Clock size={19} />
               </button>
             )}
           </div>

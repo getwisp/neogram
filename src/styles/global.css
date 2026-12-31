@@ -8870,6 +8870,90 @@ html {
   margin: 0;
 }
 
+/* Messages set to go out later (src/components/ScheduleMessageModal.tsx): the chip above the
+   composer, and the picker itself */
+.scheduled-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: center;
+  margin: 0 auto 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-chip);
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.scheduled-chip:hover {
+  background: var(--bg-chip-hover);
+  color: var(--text-primary);
+}
+
+.schedule-section-label {
+  padding: 6px 0;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.schedule-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  background: var(--bg-panel-elevated);
+}
+
+.schedule-row-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.schedule-row-time {
+  color: var(--accent);
+  font-size: 12px;
+}
+
+.schedule-row-preview {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.schedule-option {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: inherit;
+  font-size: 14px;
+  text-align: left;
+}
+
+.schedule-option:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.schedule-option:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.schedule-option-when {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
 /* "Reduce motion" in the system: the small animations above stay still */
 @media (prefers-reduced-motion: reduce) {
   .timeline-item.msg-enter > *,

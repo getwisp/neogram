@@ -17,6 +17,7 @@ always start at the sign-in form.
 - Replies, edits, reactions, threads and pinned messages
 - Photo albums, videos, video notes, voice and audio, documents
 - Polls, live location, link previews
+- Messages scheduled to go out later, and taken back while they wait
 - Stickers, custom emoji and GIFs, including an import for Telegram sticker packs
 - Spaces shown as chat folders, join requests, room upgrades
 - Search inside chats and in the Matrix directory
@@ -131,6 +132,8 @@ live mode are two implementations of it.
   also need a paid Apple developer account.
 - Voice and video calls are not implemented; the call button only shows a notice.
 - Live location is only sent while the app is open on screen, not from the background.
+- A message scheduled for a time goes out only while the apps are open: one that came due while they
+  were closed is sent the next time they are, since a phone app cannot wake itself without push.
 - Importing a Telegram sticker pack by link is not available (see below).
 - The iOS app is not signed and not in the App Store; it is installed by sideloading (see above).
 - The iOS app does not appear in the share sheet yet: that needs a Share Extension, which is still to

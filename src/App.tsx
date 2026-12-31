@@ -18,6 +18,7 @@ import { ContextMenu } from './components/ContextMenu';
 import { MapMenu } from './components/MapMenu';
 import { useMediaQuery } from './hooks/useMediaQuery';
 import { useNotifications } from './hooks/useNotifications';
+import { useScheduledMessages } from './hooks/useScheduledMessages';
 import { consumePendingSsoServer } from './services/sessionStorage';
 import { loginWithSsoToken } from './services/matrixAuth';
 import { listenForSharedContent } from './services/shareTarget';
@@ -167,6 +168,8 @@ export function App() {
 
   // In the Android app, content shared to Neogram from other apps (src/services/shareTarget.ts)
   useEffect(() => listenForSharedContent(), []);
+  // Messages written earlier and set to go out at a time (src/hooks/useScheduledMessages.ts)
+  useScheduledMessages();
   // In the apps: no form bar above the iOS keyboard, and the page knows when the keyboard is up
   useEffect(() => followNativeKeyboard(), []);
 

@@ -35,6 +35,11 @@ import type {
 } from '../types/matrix';
 import type { SearchHasFilter } from '../utils/searchEngine';
 import {
+  loadScheduledMessages,
+  saveScheduledMessages,
+  type ScheduledMessage,
+} from '../services/scheduledMessages';
+import {
   DEFAULT_APPEARANCE,
   getFontMeta,
   isValidFont,
@@ -451,6 +456,8 @@ interface ChatState {
   selectedEventIds: EventId[];
   highlightedEventId: EventId | null;
   pendingAttachments: PendingAttachment[];
+  /** Messages written now, to go out later (src/services/scheduledMessages.ts) */
+  scheduledMessages: ScheduledMessage[];
   voiceDraftByRoom: Record<string, VoiceMemoDraft | null>;
   myLiveShare: MyLiveShare | null;
 
@@ -574,6 +581,10 @@ interface ChatState {
 
   // Adapter-backed mutations
   sendMessage: (content: MatrixMessageContent) => Promise<void>;
+  scheduleMessage: (input: { roomId: RoomId; content: MatrixMessageContent; preview: string; sendAt: number }) => void;
+  cancelScheduledMessage: (id: string) => void;
+  /** Sends what is due by now; returns how many went out */
+  sendDueScheduledMessages: () => Promise<number>;
   sendSticker: (sticker: MatrixStickerContent) => Promise<void>;
   saveGif: (gif: SavedGifItem) => void;
   removeSavedGif: (id: string) => void;
@@ -981,6 +992,7 @@ export const useChatStore = create<ChatState>((set, get) => {
     selectedEventIds: [],
     highlightedEventId: null,
     pendingAttachments: [],
+    scheduledMessages: loadScheduledMessages(),
     voiceDraftByRoom: {},
     myLiveShare: null,
 
@@ -1615,6 +1627,58 @@ export const useChatStore = create<ChatState>((set, get) => {
         throw err;
       }
       set({ replyToEventId: null, replyQuoteText: null });
+    },
+
+    scheduleMessage: ({ roomId, content, preview, sendAt }) => {
+      const message: ScheduledMessage = {
+        id: `sched_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        roomId,
+        preview,
+        content,
+        sendAt,
+      };
+      const next = [...get().scheduledMessages, message].sort((a, b) => a.sendAt - b.sendAt);
+      saveScheduledMessages(next);
+      set({ scheduledMessages: next });
+    },
+
+    cancelScheduledMessage: (id) => {
+      const next = get().scheduledMessages.filter((message) => message.id !== id);
+      saveScheduledMessages(next);
+      set({ scheduledMessages: next });
+    },
+
+    sendDueScheduledMessages: async () => {
+      const now = Date.now();
+      const due = get().scheduledMessages.filter(
+        (message) => message.sendAt <= now && !(message.retryAt && message.retryAt > now),
+      );
+      if (due.length === 0) return 0;
+
+      // A message that could not be sent stays, to try again in a couple of minutes: the app is
+      // often opened before the connection is, and dropping it then would lose what was written
+      const gone = new Set<string>();
+      let sent = 0;
+      for (const message of due) {
+        try {
+          await activeAdapter.sendMessage({ roomId: message.roomId, content: message.content });
+          gone.add(message.id);
+          sent += 1;
+        } catch {
+          const retryAt = now + 2 * 60_000;
+          set((state) => ({
+            scheduledMessages: state.scheduledMessages.map((entry) =>
+              entry.id === message.id ? { ...entry, retryAt } : entry,
+            ),
+          }));
+        }
+      }
+      if (gone.size > 0) {
+        const remaining = get().scheduledMessages.filter((message) => !gone.has(message.id));
+        saveScheduledMessages(remaining);
+        set({ scheduledMessages: remaining });
+      }
+      return sent;
     },
 
     sendSticker: async (sticker) => {
