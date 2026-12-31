@@ -16,6 +16,7 @@ always start at the sign-in form.
 - End-to-end encryption, recovery key and device verification
 - Replies, edits, reactions, threads and pinned messages
 - Photo albums, videos, video notes, voice and audio, documents
+- Videos in unencrypted rooms start playing while they load, and can be seeked at once
 - Polls, live location, link previews
 - Stickers, custom emoji and GIFs, including an import for Telegram sticker packs
 - Spaces shown as chat folders, join requests, room upgrades
@@ -51,6 +52,29 @@ The app opens in Demo Mode. Use the sign-in option to connect to a real homeserv
 
 `VITE_DEMO_ONLY=true npm run build` builds a Demo-Mode-only version with no sign-in. That is the
 version published to GitHub Pages.
+
+## Media
+
+Photos, videos, voice messages and files go through the homeserver's media endpoints, behind the
+account's access token, and are kept in a cache on the device (`src/services/mediaCache.ts`), so a
+picture is fetched once even when the chat is opened again. Downloads show how much has arrived
+(`src/services/mediaProgress.ts`), and the cache has a size limit that Settings can lower.
+
+What the app can do with a file depends on whether it is **encrypted**:
+
+- An encrypted file — every file in an encrypted room — can only be read once all of it has arrived.
+  The app downloads it, decrypts it in memory and hands the player a `blob:` address. That is why the
+  full-screen viewer shows a ring and "12.4 MB of 48.0 MB" before an encrypted video starts, and why
+  seeking in one only works after it has downloaded.
+- A file that is not encrypted is playable where it lies. The full-screen video viewer points the
+  player at the homeserver's own address (`streamableMediaUrls()` in `src/services/matrixMedia.ts`),
+  so the browser starts on the first bytes and seeks by asking for ranges. The token travels in the
+  query string because a `<video>` element cannot send a header, and it stays inside the app's web
+  view. If a homeserver will not take that address, the viewer falls back to downloading, so an older
+  server behaves as it always did.
+
+Images, thumbnails, documents and audio take the download path either way: they are small enough that
+streaming would only add work.
 
 ## Android app
 
@@ -125,11 +149,6 @@ live mode are two implementations of it.
 
 **Android and iOS apps**
 
-- Signing in with SSO does not work inside the apps: the homeserver sends the browser back to an
-  address the app cannot receive. Password and access token sign-in work.
-- No push notifications yet. The apps only receive messages while they are open. On iOS, push would
-  also need a paid Apple developer account.
-- Voice and video calls are not implemented; the call button only shows a notice.
 - Live location is only sent while the app is open on screen, not from the background.
 - Importing a Telegram sticker pack by link is not available (see below).
 - The iOS app is not signed and not in the App Store; it is installed by sideloading (see above).
@@ -143,12 +162,30 @@ live mode are two implementations of it.
 - Resetting the encryption identity works with the account password, or with approval on the account
   page (as on matrix.org). Homeservers that want it confirmed through single sign-on instead are not
   supported yet; reset the identity in another client such as Element there.
-- A video is downloaded (and decrypted) as a whole before it plays in the full-screen viewer, which shows
-  how much has arrived. It does not stream yet.
+- An encrypted video is downloaded (and decrypted) as a whole before it plays, since encrypted media
+  cannot be played in parts; the full-screen viewer shows how much of it has arrived meanwhile. One
+  that needs no decryption plays from the homeserver as the browser streams it.
 - In a browser the access token is kept in `localStorage`, which any script on the page could read. The
   Android and iOS apps keep it in the Keychain (iOS) or encrypted with a Keystore key (Android), on that
   device only and outside backups.
 - On touch screens text in messages cannot be selected; use **Copy Text** in the long-press menu.
+
+**Not planned for now**
+
+Left out on purpose rather than waiting to be built, so nobody holds their breath:
+
+- **Notifications.** The apps only see messages while they are open, and that stays so for now. On iOS
+  push needs a paid Apple developer account; on Android it would mean Google's push service or a server
+  to run alongside. The way to be reachable in the meantime is to sign the same account into a client
+  that has notifications — [Element X](https://element.io/labs/element-x) is the one meant for phones —
+  and keep Neogram for writing. Nothing is lost: Neogram syncs when it opens and shows what arrived
+  while it was closed.
+- **Single sign-on inside the apps.** The homeserver sends the browser back to an address the app
+  cannot receive; fixing it means an in-app browser session (`ASWebAuthenticationSession`) and a
+  callback into the web view. Password and access-token sign-in work in the apps, and SSO works in the
+  browser. This is the one of the three most likely to happen later.
+- **Voice and video calls.** The call button only shows a notice. A call means WebRTC inside the web
+  view and the media stack behind it, which is a project of its own rather than a missing button.
 
 ## Contributing
 

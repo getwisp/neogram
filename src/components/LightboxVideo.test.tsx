@@ -31,6 +31,7 @@ function holdDownload() {
 
 afterEach(() => {
   cleanup();
+  useChatStore.setState({ session: null });
   endMediaProgress(MXC);
 });
 
@@ -58,5 +59,25 @@ describe('LightboxVideo', () => {
     render(<LightboxVideo media={media} poster="" onLoaded={() => {}} />);
     await act(async () => {});
     expect(screen.getByRole('status').textContent).toContain('Could not load the video');
+  });
+
+  // A video that needs no decryption is playable where it lies, so the browser streams it: no
+  // download, no ring, and seeking works before the whole file is here
+  it('plays an unencrypted video from the homeserver without downloading it first', () => {
+    useChatStore.setState({
+      session: {
+        userId: '@me:example.org',
+        deviceId: 'DEVICE',
+        accessToken: 'token',
+        baseUrl: 'https://matrix.example.org',
+      } as never,
+    });
+
+    render(<LightboxVideo media={media} poster="" onLoaded={() => {}} />);
+
+    const video = document.querySelector('video');
+    expect(video?.getAttribute('src')).toContain('/_matrix/client/v1/media/download/example.org/clip');
+    expect(video?.getAttribute('src')).toContain('access_token=token');
+    expect(screen.queryByRole('status')).toBeNull();
   });
 });

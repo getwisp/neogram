@@ -140,6 +140,36 @@ export function getCachedBlobMime(url?: string | null): string | undefined {
   return blobMimeByUrl.get(url);
 }
 
+/**
+ * Addresses at which a browser can play a media file by itself, asking for the parts it needs as it
+ * goes instead of waiting for the whole file (src/components/LightboxVideo.tsx starts and seeks on
+ * the first bytes this way).
+ *
+ * Only for media that needs no decryption: an encrypted file is readable once all of it has arrived,
+ * so there is nothing to stream, and this answers nothing for it. The access token goes in the query
+ * string because a <video> element cannot send a header; it stays inside the app's own web view, and
+ * the homeserver is the same party that sees it in a header anyway.
+ *
+ * Two homeserver generations, newest first: the caller tries them in order and falls back to
+ * downloading when neither plays.
+ */
+export function streamableMediaUrls(params: {
+  baseUrl: string;
+  accessToken: string;
+  mxcUrl: string;
+}): string[] {
+  const parsed = parseMxcUri(params.mxcUrl);
+  if (!parsed) return [];
+  const cleanBase = params.baseUrl.replace(/\/+$/, '');
+  const server = encodeURIComponent(parsed.serverName);
+  const media = encodeURIComponent(parsed.mediaId);
+  const token = encodeURIComponent(params.accessToken);
+  return [
+    `${cleanBase}/_matrix/client/v1/media/download/${server}/${media}?access_token=${token}`,
+    `${cleanBase}/_matrix/media/v3/download/${server}/${media}?access_token=${token}`,
+  ];
+}
+
 function evictOldestCachedMedia(): void {
   const oldest = blobUrlCache.entries().next();
   if (oldest.done) return;
