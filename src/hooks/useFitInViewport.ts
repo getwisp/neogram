@@ -14,6 +14,19 @@ function safeAreaInsets() {
 }
 
 /**
+ * How much of the bottom of the window the on-screen keyboard covers, in either of the two ways a
+ * phone tells the page about it: the `--keyboard-inset` custom property the apps set
+ * (src/services/nativeKeyboard.ts), for a web view the keyboard does not resize, and what the visual
+ * viewport gave up, for one that does not report it that way. The larger of the two is the truth, and
+ * a window resized for the keyboard leaves both at zero. Zero in a browser with no keyboard.
+ */
+function keyboardInset(): number {
+  const declared = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--keyboard-inset')) || 0;
+  const fromViewport = window.visualViewport ? window.innerHeight - window.visualViewport.height : 0;
+  return Math.max(declared, fromViewport);
+}
+
+/**
  * Places a fixed popover at (x, y), the point it was opened from, then moves it as little as needed
  * to keep all of it on screen and out of the safe areas. Its real size is measured after it renders,
  * before the browser paints, so no estimate goes stale when its content changes. When it is taller
@@ -34,7 +47,8 @@ export function useFitInViewport<T extends HTMLElement>(x: number, y: number, la
       const minLeft = EDGE + insets.left;
       const maxRight = window.innerWidth - EDGE - insets.right;
       const minTop = EDGE + insets.top;
-      const maxBottom = window.innerHeight - EDGE - insets.bottom;
+      // The keyboard covers the home indicator while it is up, so the deeper of the two is what counts
+      const maxBottom = window.innerHeight - EDGE - Math.max(insets.bottom, keyboardInset());
       const room = maxBottom - minTop;
       // scrollHeight is the content's full height even while a max-height cuts it off
       const naturalHeight = el.scrollHeight + (el.offsetHeight - el.clientHeight);
@@ -48,11 +62,17 @@ export function useFitInViewport<T extends HTMLElement>(x: number, y: number, la
     };
     fit();
     window.addEventListener('resize', fit);
+    // The keyboard is not always a window resize, so it says so itself, and so does the visual
+    // viewport: whichever of the two a platform uses, the popover has to fit again
+    window.addEventListener('neogram:keyboard', fit);
+    window.visualViewport?.addEventListener('resize', fit);
     // Content that grows or shrinks on its own (search results, images loading) fits again too
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit);
     observer?.observe(el);
     return () => {
       window.removeEventListener('resize', fit);
+      window.removeEventListener('neogram:keyboard', fit);
+      window.visualViewport?.removeEventListener('resize', fit);
       observer?.disconnect();
     };
   }, [x, y, layoutKey]);

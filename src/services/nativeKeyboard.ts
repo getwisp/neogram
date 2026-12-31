@@ -21,6 +21,9 @@ export function followNativeKeyboard(): () => void {
   const root = document.documentElement;
   const setInset = (px: number) => {
     if (isIos) root.style.setProperty('--keyboard-inset', `${Math.max(0, Math.round(px))}px`);
+    // Popovers that keep themselves on screen listen for this (src/hooks/useFitInViewport.ts): on
+    // iOS the window is not resized, so nothing else tells them the keyboard took the bottom away
+    window.dispatchEvent(new Event('neogram:keyboard'));
   };
   // Loaded only in the apps, so the browser build does not carry the plugin
   void import('@capacitor/keyboard').then(async ({ Keyboard, KeyboardResize }) => {

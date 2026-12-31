@@ -104,6 +104,16 @@ export function ContextMenu() {
     };
   }, [menu, openContextMenu]);
 
+  // On a phone the menu covers the chat, so holding a message gives the keyboard back instead of
+  // leaving it under the menu: it comes back with a tap on the composer, and with the search field
+  // of the reaction picker. Desktop keeps typing, since a right click there does not cover anything
+  useEffect(() => {
+    if (!menu) return;
+    if (!window.matchMedia('(pointer: coarse)').matches) return;
+    const focused = document.activeElement;
+    if (focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement) focused.blur();
+  }, [menu]);
+
   // Holding a message opens this menu with the finger still down, and the chat must not scroll away
   // under it: global.css stops the lists on touch screens while this is set
   const isOpen = menu !== null;
