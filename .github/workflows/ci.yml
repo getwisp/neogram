@@ -43,6 +43,25 @@ jobs:
       - name: Type-check and build
         run: npm run build
 
+      # The tests render components in jsdom; none of them notices a build that does not boot — a lazy
+      # chunk that 404s, a wasm file left out of the bundle, a throw at start-up. This loads the real
+      # dist/ in a browser, which needs no account: Demo Mode has chats of its own
+      - name: Check that the built app boots
+        run: |
+          npx vite preview --port 4173 --strictPort &
+          for attempt in $(seq 1 30); do
+            curl -sf http://localhost:4173 > /dev/null && break
+            sleep 1
+          done
+          # `timeout` so a page that never settles fails the check instead of hanging the job
+          timeout 90 google-chrome --headless --no-sandbox --disable-gpu --disable-dev-shm-usage \
+            --virtual-time-budget=15000 --dump-dom http://localhost:4173 > /tmp/neogram-dom.html || true
+          if ! grep -q 'Saved Messages' /tmp/neogram-dom.html; then
+            echo "::error::The built app did not render: no chat list in the page it loaded"
+            head -c 3000 /tmp/neogram-dom.html
+            exit 1
+          fi
+
   # The Android app is a Capacitor shell around the web build (see "Android app" in the README).
   # The build itself lives in .github/actions/build-android, which the nightly run reuses.
   android:
